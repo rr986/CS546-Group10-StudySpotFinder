@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="csrf-token" content="{{csrfToken}}" />
+    <meta
+      name="description"
+      content="Find student-reviewed places to study, with ratings for quietness, Wi-Fi, outlets, and seating."
+    />
+    <title>{{title}} | Study Spot Finder</title>
+    <link rel="stylesheet" href="/public/css/main.css" />
+    {{#if hasMap}}
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.css" />
+    <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js" defer></script>
+    {{#if isLocationPicker}}
+    <script src="/public/js/location-picker.js" defer></script>
+    {{else}}
+    <script src="/public/js/map.js" defer></script>
+    {{/if}}
+    {{/if}}
+    <script src="/public/js/client_side_validation.js" defer></script>
+    <script src="/public/js/favorites.js" defer></script>
+    <script src="/public/js/community.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <nav class="nav container" aria-label="Main navigation">
+        <a class="brand" href="/">Study Spot Finder</a>
+        <div class="nav-links">
+          <a
+            class="nav-link {{#unless isFavoritesPage}}active{{/unless}}"
+            href="/"
+            >Explore</a
+          >
+          <a class="nav-link" href="/map">Map</a>
+          {{#if currentUser}}<a
+            class="nav-link {{#if isFavoritesPage}}active{{/if}}"
+            href="/favorites"
+            >Saved spots</a
+          >{{/if}}
+        </div>
+        <div class="nav-actions">
+          {{#if currentUser}}
+          <a class="button button-small button-outline" href="/places/new"
+            > Add a spot</a
+          >
+          <span class="avatar" title="{{currentUser.name}}"
+            >{{initial currentUser.name}}</span
+          >
+          <form method="POST" action="/logout">
+            <input type="hidden" name="_csrf" value="{{csrfToken}}" /><button
+              class="text-button"
+              type="submit"
+            >
+              Log out
+            </button>
+          </form>
+          {{else}}
+          <a class="text-button" href="/login">Log in</a
+          ><a class="button button-small" href="/register"
+            >Join the community </a
+          >
+          {{/if}}
+        </div>
+      </nav>
+    </header>
+    <main id="main">{{{body}}}</main>
+    <footer class="site-footer container"><p>Study Spot Finder — CS546 Group 10</p></footer>
+    <noscript
+      ><p class="container notice">
+        Saving and unsaving favorites requires JavaScript. You can still browse,
+        search, and write reviews.
+      </p></noscript
+    >
+  </body>
+</html>
