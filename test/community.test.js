@@ -1,0 +1,207 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { MongoMemoryServer } from "mongodb-memory-server";
+import { ObjectId } from "mongodb";
+
+test("Revised proposal community features", async t => {
+  const mongo = await MongoMemoryServer.create({ instance: { args: ["--nounixsocket"] } });
+  process.env.MONGODB_URI = mongo.getUri();
+  process.env.DB_NAME = "study_spot_community_test";
+  process.env.NODE_ENV = "test";
+  const connection = await import("../config/mongoConnection.js");
+  const db = await import("../config/mongoCollections.js");
+  const people = await import("../data/users.js");
+  const places = await import("../data/places.js");
+  const sessions = await import("../data/sessions.js");
+  const crowds = await import("../data/crowdReports.js");
+  const flags = await import("../data/listingFlags.js");
+  const { parseSessionDate, easternDateTime } = await import("../helpers.js");
+  const { createApp } = await import("../server.js");
+  let server;
+  try {
+    await db.ensureIndexes();
+    const password = "StudySpot!2026";
+    const owner = await people.register("Listing Owner", "owner@example.test", password);
+    const member = await people.register("Class Mate", "mate@example.test", password);
+    const input = { name: "Williams Study Library", address: "1 Castle Point Terrace", city: "Hoboken",
+      category: "library", description: "A quiet library used for community integration testing.",
+      latitude: 40.74416, longitude: -74.02492 };
+    const place = await places.createPlace(owner._id, input);
+    const future = (hours = 24) => new Date(Date.now() + hours * 3600000).toISOString();
+    const sessionInput = { subject: " CS 546 review ", description: " Review Express routes and validation together. ", startsAt: future(), endsAt: future(25) };
+    let meetup;
+    const missing = new ObjectId().toString();
+    await t.test("coordinates are required and nearby similar names are detected before insert", async () => {
+      await assert.rejects(places.createPlace(owner._id, { ...input, latitude: undefined }));
+      await assert.rejects(places.createPlace(owner._id, { ...input, latitude: " " }));
+      await assert.rejects(places.createPlace(owner._id, { ...input, longitude: false }));
+      await assert.rejects(places.createPlace(member._id, { ...input,
+        name: "WILLIAMS STUDY LIBRRY", address: "Different entrance", latitude: 40.7442 }), error =>
+        error.status === 409 && error.matches[0]._id === place._id);
+      await assert.rejects(places.createPlace(member._id, { ...input,
+        name: "Library Study Williams", address: "Another entrance" }), /similar place/);
+      const far = await places.createPlace(member._id, { ...input, address: "Far location", latitude: 40.75 });
+      assert.ok(far._id);
+      const distinct = await places.createPlace(member._id, { ...input, name: "Gateway Cafe", address: "Cafe entrance" });
+      assert.ok(distinct._id);
+      await places.updatePlace(place._id, owner._id, input);
+      assert.equal(await (await db.places()).countDocuments(), 3);
+    });
+    await t.test("session validates records, fields, date bounds, and Eastern timezone", async () => {
+      for (const change of [{ subject: " " }, { description: "short" }, { startsAt: future(-1) },
+        { endsAt: future(23) }, { startsAt: "not a date" }, { startsAt: [] },
+        { startsAt: "2027-02-30T12:00:00Z" }, { startsAt: "2027-03-14T02:30" }])
+        await assert.rejects(sessions.createSession(place._id, owner._id, { ...sessionInput, ...change }));
+      await assert.rejects(sessions.createSession(missing, owner._id, sessionInput));
+      await assert.rejects(sessions.createSession(place._id, missing, sessionInput));
+      assert.equal(parseSessionDate("2027-01-15T10:00", "Time").toISOString(), "2027-01-15T15:00:00.000Z");
+      assert.equal(parseSessionDate("2027-07-15T10:00", "Time").toISOString(), "2027-07-15T14:00:00.000Z");
+      assert.throws(() => parseSessionDate("2027-11-07T01:30", "Time"), /ambiguous/);
+      assert.equal(easternDateTime("2027-01-15T15:00:00Z"), "2027-01-15T10:00");
+      meetup = await sessions.createSession(place._id, owner._id, sessionInput);
+      assert.equal(meetup.subject, "CS 546 review");
+      assert.deepEqual(meetup.attendeeIds, [owner._id]);
+      assert.equal(typeof meetup.organizerId, "string");
+    });
+    await t.test("joins are unique under concurrent requests and attendees show only names", async () => {
+      const results = await Promise.allSettled([sessions.joinSession(meetup._id, member._id), sessions.joinSession(meetup._id, member._id)]);
+      assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
+      const detail = await sessions.getSession(meetup._id);
+      assert.equal(detail.attendeeIds.length, 2);
+      assert.deepEqual(detail.attendees.find(p => p._id === member._id), { _id: member._id, name: "Class Mate" });
+      assert.equal(detail.organizerName, "Listing Owner");
+      await assert.rejects(sessions.joinSession(meetup._id, missing));
+    });
+    await t.test("only organizer edits or cancels; members can leave and rejoin", async () => {
+      await assert.rejects(sessions.updateSession(meetup._id, member._id, sessionInput), /Only the organizer/);
+      await assert.rejects(sessions.cancelSession(meetup._id, member._id), /Only the organizer/);
+      await assert.rejects(sessions.leaveSession(meetup._id, owner._id), /organizer/);
+      await sessions.leaveSession(meetup._id, member._id);
+      await assert.rejects(sessions.leaveSession(meetup._id, member._id), /not attending/);
+      await sessions.joinSession(meetup._id, member._id);
+      await sessions.updateSession(meetup._id, owner._id, { ...sessionInput, subject: "Updated CS 546 review" });
+      assert.equal((await sessions.getSession(meetup._id)).subject, "Updated CS 546 review");
+    });
+    await t.test("canceled and past sessions disappear from upcoming list and cannot be joined", async () => {
+      assert.equal((await sessions.listUpcomingSessions(place._id)).length, 1);
+      await sessions.cancelSession(meetup._id, owner._id);
+      assert.equal((await sessions.listUpcomingSessions(place._id)).length, 0);
+      await assert.rejects(sessions.joinSession(meetup._id, member._id), /canceled/);
+      await assert.rejects(sessions.updateSession(meetup._id, owner._id, sessionInput), /Canceled/);
+      const past = await sessions.createSession(place._id, owner._id, sessionInput);
+      await (await db.studySessions()).updateOne({ _id: ObjectId.createFromHexString(past._id) }, { $set: { startsAt: new Date(Date.now() - 1000) } });
+      assert.equal((await sessions.listUpcomingSessions(place._id)).length, 0);
+      await assert.rejects(sessions.joinSession(past._id, member._id), /started/);
+    });
+    await t.test("crowd levels validate and expire at 90 minutes without deleting history", async () => {
+      assert.equal(await crowds.getCurrentCrowdReport(place._id), null);
+      for (const level of [undefined, " ", "packed", 1, [], {}]) await assert.rejects(crowds.createCrowdReport(place._id, member._id, level));
+      await assert.rejects(crowds.createCrowdReport(missing, member._id, "some"));
+      await assert.rejects(crowds.createCrowdReport(place._id, missing, "some"));
+      const report = await crowds.createCrowdReport(place._id, member._id, " SOME ");
+      assert.equal((await crowds.getCurrentCrowdReport(place._id)).level, "some");
+      await (await db.crowdReports()).updateOne({ _id: ObjectId.createFromHexString(report._id) }, { $set: { createdAt: new Date(Date.now() - 90 * 60000) } });
+      assert.equal(await crowds.getCurrentCrowdReport(place._id), null);
+      assert.equal(await (await db.crowdReports()).countDocuments(), 1);
+      await crowds.createCrowdReport(place._id, owner._id, "plenty");
+      await new Promise(resolve => setTimeout(resolve, 5));
+      await crowds.createCrowdReport(place._id, member._id, "busy");
+      assert.equal((await crowds.getCurrentCrowdReport(place._id)).level, "busy");
+    });
+    let flag;
+    await t.test("correction notes are cleaned, visible only to the contributor, and resolvable", async () => {
+      await assert.rejects(flags.createListingFlag(place._id, member._id, " "));
+      await assert.rejects(flags.createListingFlag(missing, member._id, "Incorrect location"));
+      flag = await flags.createListingFlag(place._id, member._id, " Please correct the location. ");
+      assert.equal(flag.note, "Please correct the location.");
+      await assert.rejects(flags.listListingFlags(place._id, member._id), /Only the contributor/);
+      assert.equal((await flags.listListingFlags(place._id, owner._id)).length, 1);
+      await assert.rejects(flags.resolveListingFlag(flag._id, member._id), /Only the contributor/);
+    });
+    server = createApp().listen(0, "127.0.0.1");
+    await new Promise(resolve => server.once("listening", resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    class Client {
+      cookie = ""; token = "";
+      async get(path, options = {}) {
+        const response = await fetch(base + path, { redirect: "manual", ...options,
+          headers: { Cookie: this.cookie, ...options.headers } });
+        const cookie = response.headers.getSetCookie()[0];
+        if (cookie) this.cookie = cookie.split(";")[0];
+        const body = await response.text();
+        const token = body.match(/name="csrf-token" content="([a-f\d]+)"/);
+        if (token) this.token = token[1];
+        return { response, body, status: response.status };
+      }
+      post(path, data = {}) { return this.get(path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ _csrf: this.token, ...data }) }); }
+      async login(email) { await this.get("/login"); await this.post("/login", { email, password }); await this.get("/"); }
+    }
+    const ownerClient = new Client(), memberClient = new Client(), guest = new Client();
+    await ownerClient.login(owner.email);
+    await memberClient.login(member.email);
+    await t.test("browse map has ratings and the place form has a map selector", async () => {
+      const browse = await guest.get("/");
+      assert.match(browse.body, /id="study-map"/);
+      assert.match(browse.body, /maplibre-gl@5.6.0/);
+      assert.match(browse.body, /Not yet rated/);
+      assert.match(browse.response.headers.get("content-security-policy"), /tiles.openfreemap.org/);
+      const form = await ownerClient.get("/places/new");
+      assert.match(form.body, /id="location-picker"/);
+      assert.match(form.body, /location-picker.js/);
+      const duplicate = await ownerClient.post("/places", { ...input, name: "Williams Study Librar", address: "Alternate library address" });
+      assert.equal(duplicate.status, 409);
+      assert.match(duplicate.body, new RegExp(`/places/${place._id}`));
+      assert.match(duplicate.body, /within 100 meters/);
+    });
+    let active;
+    await t.test("session routes create a shareable detail page and handle invalid forms", async () => {
+      assert.equal((await guest.get(`/places/${place._id}/sessions/new`)).status, 302);
+      const bad = await ownerClient.post(`/places/${place._id}/sessions`, { ...sessionInput, subject: " " });
+      assert.equal(bad.status, 400);
+      assert.match(bad.body, /Course or subject/);
+      const result = await ownerClient.post(`/places/${place._id}/sessions`, sessionInput);
+      assert.equal(result.status, 303);
+      active = result.response.headers.get("location").split("/").pop();
+      const detail = await guest.get(`/sessions/${active}`);
+      assert.equal(detail.status, 200);
+      assert.match(detail.body, /Listing Owner/);
+      assert.match(detail.body, /Copy session link/);
+      assert.doesNotMatch(detail.body, /owner@example.test/);
+      assert.match((await guest.get(`/places/${place._id}`)).body, new RegExp(`/sessions/${active}`));
+    });
+    await t.test("HTTP ownership cannot be forged and join/leave/cancel routes enforce state", async () => {
+      assert.equal((await memberClient.get(`/sessions/${active}/edit`)).status, 403);
+      assert.equal((await memberClient.post(`/sessions/${active}/edit`, { ...sessionInput, organizerId: member._id })).status, 403);
+      assert.equal((await memberClient.post(`/sessions/${active}/cancel`)).status, 403);
+      assert.equal((await memberClient.post(`/sessions/${active}/join`)).status, 303);
+      assert.equal((await memberClient.post(`/sessions/${active}/join`)).status, 409);
+      assert.equal((await memberClient.post(`/sessions/${active}/leave`)).status, 303);
+      assert.equal((await ownerClient.post(`/sessions/${active}/edit`, { ...sessionInput, subject: "Edited route meetup" })).status, 303);
+      assert.equal((await ownerClient.get(`/sessions/${active}/edit`)).status, 200);
+      assert.equal((await ownerClient.post(`/sessions/${active}/cancel`)).status, 303);
+      assert.match((await guest.get(`/sessions/${active}`)).body, /This session was canceled/);
+      assert.doesNotMatch((await guest.get(`/places/${place._id}`)).body, new RegExp(`/sessions/${active}`));
+      assert.equal((await guest.get(`/sessions/${missing}`)).status, 404);
+    });
+    await t.test("crowd and flag routes validate, protect writes, and render contributor feedback", async () => {
+      assert.equal((await memberClient.post(`/places/${place._id}/crowd-reports`, { level: "wrong" })).status, 400);
+      const result = await memberClient.post(`/places/${place._id}/crowd-reports`, { level: "plenty", userId: owner._id });
+      assert.equal(result.status, 303);
+      assert.equal((await crowds.getCurrentCrowdReport(place._id)).userId, member._id);
+      assert.match((await guest.get(`/places/${place._id}`)).body, /Plenty of seating/);
+      const sent = await memberClient.post(`/places/${place._id}/flags`, { note: "<script>alert(1)</script> incorrect hours" });
+      assert.equal(sent.status, 303);
+      const privatePage = await ownerClient.get(`/places/${place._id}`);
+      assert.match(privatePage.body, /&lt;script&gt;alert/);
+      assert.doesNotMatch((await memberClient.get(`/places/${place._id}`)).body, /&lt;script&gt;alert/);
+      assert.equal((await memberClient.post(`/flags/${flag._id}/resolve`)).status, 403);
+      assert.equal((await ownerClient.post(`/flags/${flag._id}/resolve`)).status, 303);
+      assert.equal((await guest.post(`/places/${place._id}/crowd-reports`, { level: "some" })).status, 302);
+      assert.equal((await memberClient.post(`/places/${place._id}/flags`, { note: "Real note", _csrf: "bad" })).status, 403);
+    });
+  } finally {
+    if (server) await new Promise(resolve => server.close(resolve));
+    await connection.closeConnection();
+    await mongo.stop();
+  }
+});
