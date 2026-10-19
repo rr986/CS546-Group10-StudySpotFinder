@@ -1,0 +1,32 @@
+import { listingFlags } from "../config/mongoCollections.js";
+import { checkId, checkString, serialize, AppError } from "../helpers.js";
+import { getPlace } from "./places.js";
+import { getUserById } from "./users.js";
+
+export const createListingFlag = async (placeId, userId, note) => {
+  note = checkString(note, "Correction note", 5, 500);
+  await getPlace(placeId);
+  await getUserById(userId);
+  const record = { placeId: checkId(placeId), userId: checkId(userId), note,
+    status: "open", createdAt: new Date() };
+  record._id = (await (await listingFlags()).insertOne(record)).insertedId;
+  return serialize(record);
+};
+export const listListingFlags = async (placeId, ownerId) => {
+  const place = await getPlace(placeId);
+  if (place.ownerId !== checkId(ownerId).toString())
+    throw new AppError("Only the contributor can view listing flags.", 403);
+  return (await (await listingFlags()).find({ placeId: checkId(placeId), status: "open" })
+    .sort({ createdAt: -1 }).toArray()).map(serialize);
+};
+export const resolveListingFlag = async (id, ownerId) => {
+  const record = await (await listingFlags()).findOne({ _id: checkId(id) });
+  if (!record) throw new AppError("That listing flag could not be found.", 404);
+  const place = await getPlace(record.placeId.toString());
+  if (place.ownerId !== checkId(ownerId).toString())
+    throw new AppError("Only the contributor can resolve listing flags.", 403);
+  const result = await (await listingFlags()).updateOne({ _id: record._id, status: "open" },
+    { $set: { status: "resolved", resolvedAt: new Date() } });
+  if (!result.modifiedCount) throw new AppError("This flag is already resolved.", 409);
+  return { resolved: true, placeId: place._id };
+};
