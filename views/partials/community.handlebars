@@ -1,0 +1,72 @@
+<section class="community-section" id="community">
+  <h2>Study here together</h2>
+  {{#if notice}}<p class="notice" role="status">{{notice}}</p>{{/if}}
+  {{#if communityError}}<p class="error-banner" role="alert">{{communityError}}</p>{{/if}}
+  <div class="community-grid">
+    <section class="form-panel">
+      <h3>Recent crowd report</h3>
+      {{#if crowdReport}}
+      <p data-crowd-expires="{{iso crowdReport.expiresAt}}" data-crowd-created="{{iso crowdReport.createdAt}}">
+        <strong>{{label crowdReport.level}}</strong> · <span data-crowd-age>{{crowdReport.ageMinutes}}</span> minutes ago
+        (<time datetime="{{iso crowdReport.createdAt}}">{{dateTime crowdReport.createdAt}} Eastern</time>)
+      </p>
+      <p id="crowd-stale" hidden>No recent reports</p>
+      {{else}}<p>No recent reports</p>{{/if}}
+      <p class="context-note">Reports are current for 90 minutes. These are observations, not exact seat counts or reservations. Reload for newer reports.</p>
+      {{#if currentUser}}
+      <form method="POST" action="/places/{{place._id}}/crowd-reports">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}" />
+        <label for="crowd-level">What is it like right now?</label>
+        <select id="crowd-level" name="level" required>
+          <option value="">Choose a crowd level</option>
+          <option value="plenty">Plenty of seating</option>
+          <option value="some">Some seating</option>
+          <option value="busy">Busy</option>
+        </select>
+        <button class="button" type="submit">Report crowd level</button>
+      </form>
+      {{else}}<a href="/login">Log in to report current conditions</a>{{/if}}
+    </section>
+    <section class="form-panel">
+      <h3>Upcoming study sessions</h3>
+      <ul class="session-list">
+        {{#each upcomingSessions}}
+        <li><a href="/sessions/{{_id}}">{{subject}}</a>
+          <p><time datetime="{{iso startsAt}}">{{dateTime startsAt}}</time> to {{dateTime endsAt}} Eastern</p>
+          <p>{{attendeeIds.length}} attending</p>
+        </li>
+        {{else}}<li>No upcoming sessions at this spot.</li>{{/each}}
+      </ul>
+      {{#if currentUser}}<a class="button" href="/places/{{place._id}}/sessions/new">Create a study session</a>
+      {{else}}<a href="/login">Log in to organize or join a session</a>{{/if}}
+      <p class="context-note">A study session does not reserve a room or guarantee space.</p>
+    </section>
+  </div>
+  <section class="form-panel correction-panel">
+    <h3>See incorrect listing information?</h3>
+    {{#if currentUser}}
+    <form method="POST" action="/places/{{place._id}}/flags" data-validate>
+      <input type="hidden" name="_csrf" value="{{csrfToken}}" />
+      <p class="error-banner client-error" role="alert" hidden></p>
+      <label for="flag-note">Tell the contributor what needs correcting</label>
+      <textarea id="flag-note" name="note" rows="2" minlength="5" maxlength="500" required></textarea>
+      <button class="button button-outline" type="submit">Send correction note</button>
+    </form>
+    {{else}}<a href="/login">Log in to flag incorrect information</a>{{/if}}
+  </section>
+  {{#if canEdit}}
+  <section class="form-panel correction-panel" id="listing-flags">
+    <h3>Correction notes for your listing</h3>
+    <p><a href="/places/{{place._id}}/edit">Edit the listing</a>, then mark handled notes resolved.</p>
+    {{#each flags}}
+    <article class="listing-flag">
+      <p>{{note}}</p><p class="context-note">Reported {{dateTime createdAt}} Eastern</p>
+      <form method="POST" action="/flags/{{_id}}/resolve">
+        <input type="hidden" name="_csrf" value="{{@root.csrfToken}}" />
+        <button class="text-button" type="submit">Mark resolved</button>
+      </form>
+    </article>
+    {{else}}<p>No open correction notes.</p>{{/each}}
+  </section>
+  {{/if}}
+</section>

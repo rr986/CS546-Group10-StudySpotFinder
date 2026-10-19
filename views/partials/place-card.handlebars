@@ -1,0 +1,64 @@
+<article class="place-card" data-place-card="{{_id}}">
+  <div class="card-cover cover-{{category}}">
+    
+    <span class="category-badge">{{label category}}</span>
+    {{#if @root.currentUser}}
+    <button
+      type="button"
+      class="favorite-button {{#if saved}}is-saved{{/if}}"
+      data-favorite="{{_id}}"
+      data-name="{{name}}"
+      aria-pressed="{{#if saved}}true{{else}}false{{/if}}"
+      aria-label="{{#if saved}}Unsave{{else}}Save{{/if}} {{name}}"
+    >
+      <span data-label
+        >{{#if saved}}Unsave{{else}}Save{{/if}}</span
+      >
+    </button>
+    {{else}}<a
+      class="favorite-button"
+      href="/login"
+      aria-label="Log in to save {{name}}"
+      >Log in to save</a
+    >{{/if}}
+  </div>
+  <div class="card-content">
+    <div class="card-location"> {{city}}</div>
+    <h3><a href="/places/{{_id}}">{{name}}</a></h3>
+    <p class="card-description">{{description}}</p>
+    {{#if summary.count}}
+    <dl class="card-ratings">
+      <div>
+        <dt>Quiet</dt>
+        <dd>{{rating summary.quietness}}</dd>
+      </div>
+      <div>
+        <dt>Wi-Fi</dt>
+        <dd>{{rating summary.wifi}}</dd>
+      </div>
+      <div>
+        <dt>Outlets</dt>
+        <dd>{{rating summary.outlets}}</dd>
+      </div>
+      <div>
+        <dt>Seating</dt>
+        <dd>{{rating summary.seating}}</dd>
+      </div>
+    </dl>
+    <div class="card-bottom">
+      <span
+        >{{summary.count}} review{{plural summary.count}} · ratings out of
+        5</span
+      ><a href="/places/{{_id}}" aria-label="View {{name}}"
+        >View details</a
+      >
+    </div>
+    {{else}}
+    <div class="unrated">
+      Not yet rated
+      <a href="/places/{{_id}}">Be the first </a>
+    </div>
+    {{/if}}
+    <p class="favorite-feedback" data-favorite-feedback role="status"></p>
+  </div>
+</article>

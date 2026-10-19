@@ -1,0 +1,17 @@
+<section class="map-panel" aria-label="Study spot map">
+  <h2>Find your spot on the map</h2>
+  <p>Markers show the places listed below. Select a marker for its ratings and details.</p>
+  <div id="study-map" role="region" aria-label="Interactive map of study spots"></div>
+  <p id="map-status" role="status">Loading map… The directory remains available below.</p>
+  <details><summary>Map locations as a list</summary>
+    <ul id="mapped-places">
+      {{#each mappedPlaces}}
+      <li data-latitude="{{latitude}}" data-longitude="{{longitude}}">
+        <a href="/places/{{_id}}">{{name}}</a> — {{address}}, {{city}}
+        <span class="map-summary">{{#if summary.count}}Quiet {{rating summary.quietness}}/5 · Wi-Fi {{rating summary.wifi}}/5 · Outlets {{rating summary.outlets}}/5 · Seating {{rating summary.seating}}/5 ({{summary.count}} reviews){{else}}Not yet rated{{/if}}</span>
+      </li>
+      {{else}}<li>No mapped places in these results.</li>{{/each}}
+    </ul>
+  </details>
+  <p class="context-note">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Tiles by <a href="https://openfreemap.org/">OpenFreeMap</a>.</p>
+</section>
