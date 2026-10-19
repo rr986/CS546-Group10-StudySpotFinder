@@ -1,0 +1,39 @@
+<section class="container session-page">
+  <a class="back-link" href="/places/{{place._id}}">Back to {{place.name}}</a>
+  <h1>{{session.subject}}</h1>
+  {{#if canceled}}<p class="error-banner" role="status">This session was canceled.</p>
+  {{else}}{{#if closed}}<p class="notice">This session has started or ended. Joining is closed.</p>{{/if}}{{/if}}
+  <div class="community-grid">
+    <section class="form-panel">
+      <h2>Meetup details</h2>
+      <p>{{session.description}}</p>
+      <dl class="session-meta">
+        <dt>Place</dt><dd><a href="/places/{{place._id}}">{{place.name}}</a></dd>
+        <dt>Address</dt><dd>{{place.address}}, {{place.city}}</dd>
+        <dt>Starts</dt><dd><time datetime="{{iso session.startsAt}}">{{dateTime session.startsAt}} Eastern</time></dd>
+        <dt>Ends</dt><dd><time datetime="{{iso session.endsAt}}">{{dateTime session.endsAt}} Eastern</time></dd>
+        <dt>Organizer</dt><dd>{{session.organizerName}}</dd>
+      </dl>
+      <p class="context-note">Share this page's link to invite classmates. They can log in and join. This session does not reserve a room or seating.</p>
+      <button class="button button-outline" id="share-session" type="button">Copy session link</button>
+      <p id="share-status" role="status"></p>
+      {{#if canEdit}}<a class="text-link" href="/sessions/{{session._id}}/edit">Edit session</a>{{/if}}
+      {{#if canCancel}}<form method="POST" action="/sessions/{{session._id}}/cancel" data-confirm="Cancel this study session?">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}" /><button class="text-button danger" type="submit">Cancel session</button>
+      </form>{{/if}}
+    </section>
+    <section class="form-panel">
+      <h2>Who is attending</h2>
+      <p>{{session.attendees.length}} attending</p>
+      <ul>{{#each session.attendees}}<li>{{name}}</li>{{/each}}</ul>
+      {{#if joined}}<p>You are on the attendee list.</p>{{/if}}
+      {{#if canJoin}}<form method="POST" action="/sessions/{{session._id}}/join">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}" /><button class="button" type="submit">Join session</button>
+      </form>{{/if}}
+      {{#if canLeave}}<form method="POST" action="/sessions/{{session._id}}/leave">
+        <input type="hidden" name="_csrf" value="{{csrfToken}}" /><button class="button button-outline" type="submit">Leave session</button>
+      </form>{{/if}}
+      {{#unless currentUser}}<a class="button" href="/login">Log in to join</a>{{/unless}}
+    </section>
+  </div>
+</section>

@@ -1,0 +1,204 @@
+<div class="container detail-page">
+  <a href="/" class="back-link"> Back to all spots</a>
+  <div class="detail-heading">
+    <div>
+      <span class="eyebrow">{{label place.category}} · {{place.city}}</span>
+      <h1>{{place.name}}</h1>
+      <p class="address">
+        {{place.address}}, {{place.city}}
+      </p>
+    </div>
+    <div class="detail-actions">
+      {{#if currentUser}}<button
+        class="button button-outline {{#if saved}}is-saved{{/if}}"
+        type="button"
+        data-favorite="{{place._id}}"
+        data-name="{{place.name}}"
+        aria-pressed="{{#if saved}}true{{else}}false{{/if}}"
+      >
+        
+        <span data-label
+          >{{#if saved}}Saved{{else}}Save spot{{/if}}</span
+        ></button
+      >{{else}}<a class="button button-outline" href="/login"
+        > Log in to save</a
+      >{{/if}} {{#if canEdit}}<a
+        class="text-link"
+        href="/places/{{place._id}}/edit"
+        >Edit listing</a
+      >{{/if}}
+    </div>
+  </div>
+  <p data-favorite-feedback class="favorite-feedback" role="status"></p>
+  <div class="detail-layout">
+    <div>
+      
+      <section class="about-place">
+        <h2>A little about this spot</h2>
+        <p>{{place.description}}</p>
+        <p class="context-note">
+          Added {{date place.createdAt}}. Check access requirements and hours
+          before visiting.
+        </p>
+      </section>
+    </div>
+    <section class="summary-panel">
+      <span class="eyebrow">THE STUDY EXPERIENCE</span>
+      <h2>How does it stack up?</h2>
+      {{#if summary.count}}
+      <p>Based on {{summary.count}} student review(s)</p>
+      <dl class="summary-ratings">
+        <div>
+          <dt> Quietness</dt>
+          <dd>{{rating summary.quietness}} <span>/ 5</span></dd>
+        </div>
+        <div>
+          <dt> Wi-Fi quality</dt>
+          <dd>{{rating summary.wifi}} <span>/ 5</span></dd>
+        </div>
+        <div>
+          <dt> Outlet availability</dt>
+          <dd>{{rating summary.outlets}} <span>/ 5</span></dd>
+        </div>
+        <div>
+          <dt> Seating availability</dt>
+          <dd>{{rating summary.seating}} <span>/ 5</span></dd>
+        </div>
+      </dl>
+      {{else}}
+      <div class="no-rating">
+        
+        <h3>Not yet rated</h3>
+        <p>Your experience could help someone find their next favorite spot.</p>
+      </div>
+      {{/if}}
+      <p class="context-note">
+        Higher ratings mean better study conditions. These are averages, not
+        live availability reports.
+      </p>
+      <a class="button" href="#review-form"
+        >Share your experience </a
+      >
+    </section>
+  </div>
+  {{> community}}
+  <section class="reviews-section" id="reviews">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">FROM THE COMMUNITY</span>
+        <h2>What students are saying</h2>
+      </div>
+      <span>{{summary.count}} review(s)</span>
+    </div>
+    <div class="reviews-layout">
+      <div>
+        {{#each reviews}}
+        <article class="review-card">
+          <div class="review-author">
+            <span class="avatar">{{initial authorName}}</span>
+            <div>
+              <h3>
+                {{authorName}}{{#if own}}
+                <span class="you-label">You</span>{{/if}}
+              </h3>
+              <time>{{date updatedAt}}</time>
+            </div>
+          </div>
+          <dl class="review-scores">
+            <div>
+              <dt>Quiet</dt>
+              <dd>{{quietness}}/5</dd>
+            </div>
+            <div>
+              <dt>Wi-Fi</dt>
+              <dd>{{wifi}}/5</dd>
+            </div>
+            <div>
+              <dt>Outlets</dt>
+              <dd>{{outlets}}/5</dd>
+            </div>
+            <div>
+              <dt>Seating</dt>
+              <dd>{{seating}}/5</dd>
+            </div>
+          </dl>
+          <p class="review-comment">{{comment}}</p>
+          {{#if own}}
+          <div class="review-controls">
+            <a href="#review-form" class="text-link">Edit review</a>
+            <form
+              method="POST"
+              action="/reviews/{{_id}}/delete"
+              data-confirm="Delete your review? This will update the place’s rating summaries."
+            >
+              <input
+                type="hidden"
+                name="_csrf"
+                value="{{@root.csrfToken}}"
+              /><button type="submit" class="text-button danger">
+                Delete review
+              </button>
+            </form>
+          </div>
+          {{/if}}
+        </article>
+        {{else}}
+        <div class="empty-state">
+          <h3>The first review could be yours.</h3>
+          <p>Tell the community what it’s like to study here.</p>
+        </div>
+        {{/each}}
+      </div>
+      <section class="review-form-panel" id="review-form">
+        <h3>
+          {{#if ownReview}}Update your review{{else}}How was your study
+          session?{{/if}}
+        </h3>
+        <p>Rate your experience from 1 (poor) to 5 (excellent).</p>
+        {{#if error}}
+        <p class="error-banner" role="alert">{{error}}</p>
+        {{/if}} {{#if currentUser}}
+        <form method="POST" action="{{reviewAction}}" data-validate>
+          <input type="hidden" name="_csrf" value="{{csrfToken}}" />
+          <p class="error-banner client-error" role="alert" hidden></p>
+          <div class="review-input-grid">
+            {{#each reviewDimensions}}
+            <div>
+              <label for="review-{{key}}">{{label key}}</label
+              ><select id="review-{{key}}" name="{{key}}" required>
+                <option value="">Select rating</option>
+                {{#each options}}
+                <option value="{{value}}" {{#if selected}}selected{{/if}}>
+                  {{value}} / 5
+                </option>
+                {{/each}}
+              </select>
+            </div>
+            {{/each}}
+          </div>
+          <label for="comment">Your experience</label
+          ><textarea
+            id="comment"
+            name="comment"
+            rows="4"
+            minlength="10"
+            maxlength="1000"
+            required
+            placeholder="What should another student know?"
+          >
+{{values.comment}}</textarea
+          ><button class="button" type="submit">
+            {{#if ownReview}}Save changes{{else}}Post review{{/if}} 
+          </button>
+        </form>
+        {{else}}<a class="button" href="/login"
+          >Log in to write a review </a
+        >
+        <p class="form-footer">
+          New here? <a href="/register">Create an account</a>
+        </p>
+        {{/if}}
+      </section>
+    </div>
+  </section>
+</div>

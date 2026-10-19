@@ -1,0 +1,43 @@
+<section class="auth-page container">
+  <div class="auth-intro">
+    <span class="eyebrow">A GOOD SPOT IS JUST THE START</span>
+    <h1>Welcome<br /><em>back.</em></h1>
+    <p>Your favorite spaces and your next great study session are waiting.</p>
+    
+  </div>
+  <div class="form-panel auth-panel">
+    <h2>Log in to Study Spot</h2>
+    <p>Save good places. Share what you know.</p>
+    {{#if error}}
+    <p class="error-banner" role="alert">{{error}}</p>
+    {{/if}}
+    <form method="POST" action="/login" data-validate>
+      <input type="hidden" name="_csrf" value="{{csrfToken}}" />
+      <p class="error-banner client-error" role="alert" hidden></p>
+      <label for="email">Email address</label
+      ><input
+        id="email"
+        name="email"
+        type="email"
+        value="{{values.email}}"
+        required
+        maxlength="254"
+        autocomplete="email"
+      /><label for="password">Password</label
+      ><input
+        id="password"
+        name="password"
+        type="password"
+        required
+        minlength="10"
+        maxlength="72"
+        autocomplete="current-password"
+      /><button class="button" type="submit">
+        Log in 
+      </button>
+    </form>
+    <p class="form-footer">
+      New here? <a href="/register">Create an account</a>
+    </p>
+  </div>
+</section>

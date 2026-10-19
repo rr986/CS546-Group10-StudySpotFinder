@@ -1,0 +1,142 @@
+<section class="hero {{#if favoritesOnly}}hero-saved{{/if}}">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="eyebrow"
+        >{{#if favoritesOnly}}YOUR PERSONAL SHORTLIST{{else}}GOOD SPACE. GREAT
+        FOCUS.{{/if}}</span
+      >
+      <h1>
+        {{#if favoritesOnly}}Your saved study spots.
+        {{else}}Find a place to study.{{/if}}
+      </h1>
+      <p>
+        {{#if favoritesOnly}}All your go-to places in one place. Find the right
+        space for whatever’s on your to-do list.{{else}}Quiet corners, reliable
+        Wi-Fi, and room to settle in.<br />Find your next study spot with a
+        little help from other students.{{/if}}
+      </p>
+      <div class="hero-chips">
+        <span> Quietness</span
+        ><span> Wi-Fi</span
+        ><span> Outlets</span
+        ><span> Seating</span>
+      </div>
+    </div>
+    
+  </div>
+</section>
+<section
+  class="container explore-section"
+  data-favorites-page="{{#if favoritesOnly}}true{{else}}false{{/if}}"
+>
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow"
+        >{{#if favoritesOnly}}KEEP THE GOOD ONES CLOSE{{else}}A SPACE FOR EVERY
+        STUDY STYLE{{/if}}</span
+      >
+      <h2>
+        {{#if favoritesOnly}}Saved spots{{else}}Explore study spots{{/if}}
+      </h2>
+    </div>
+    <a class="text-link" href="/places/new"
+      >Know a good spot? Add it </a
+    >
+  </div>
+  <div class="browse-layout">
+    <aside class="filter-panel">
+      <form
+        method="GET"
+        action="{{#if favoritesOnly}}/favorites{{else}}/{{/if}}"
+      >
+        <div class="filter-title">
+          <h3>Find your fit</h3>
+          <a href="{{#if favoritesOnly}}/favorites{{else}}/{{/if}}">Reset</a>
+        </div>
+        <label for="search">Search</label>
+        <div class="search-input">
+          <input
+            id="search"
+            name="search"
+            type="search"
+            maxlength="100"
+            value="{{filters.search}}"
+            placeholder="Name or city"
+          />
+        </div>
+        <label for="category">Type of place</label
+        ><select id="category" name="category">
+          <option value="">All places</option>
+          {{#each categoryOptions}}
+          <option value="{{value}}" {{#if selected}}selected{{/if}}>
+            {{label value}}
+          </option>
+          {{/each}}
+        </select>
+        <fieldset class="rating-filters">
+          <legend>What matters to you?</legend>
+          <p>Minimum average rating</p>
+          {{#each filterDimensions}}<label for="filter-{{key}}"
+            >{{label key}}</label
+          ><select id="filter-{{key}}" name="{{key}}">
+            {{#each options}}
+            <option value="{{value}}" {{#if selected}}selected{{/if}}>
+              {{#if value}}{{value}}+ out of 5{{else}}Any rating{{/if}}
+            </option>
+            {{/each}}</select
+          >{{/each}}
+        </fieldset>
+        <label for="sort">Sort by</label
+        ><select id="sort" name="sort">
+          {{#each sortOptions}}
+          <option value="{{value}}" {{#if selected}}selected{{/if}}>
+            {{label value}}{{#unless selected}}{{/unless}}
+          </option>
+          {{/each}}
+        </select>
+        <button type="submit" class="button filter-submit">
+          Show study spots 
+        </button>
+      </form>
+    </aside>
+    <div class="listing-area">
+      {{#unless favoritesOnly}}{{> study-map}}{{/unless}}
+      <div class="results-meta">
+        <p>
+          <strong data-result-count>{{total}}</strong> spot{{plural total}}
+          found
+        </p>
+        <span>Rated for studying, by students</span>
+      </div>
+      {{#if places.length}}
+      <div class="place-grid">{{#each places}}{{> place-card}}{{/each}}</div>
+      {{/if}}
+      <div class="empty-state" data-empty-state {{#if places.length}}hidden{{/if}}>
+        
+        <h3>
+          {{#if favoritesOnly}}Build your shortlist.{{else}}No spots
+          found.{{/if}}
+        </h3>
+        <p>
+          {{#if favoritesOnly}}Save a spot using its heart button, or try
+          broadening your filters.{{else}}Try a different city, remove a filter,
+          or add a place you know.{{/if}}
+        </p>
+        <a class="button button-outline" href="/">Explore all spots</a>
+      </div>
+      {{#if previous}}<a
+        class="button button-outline pagination"
+        href="{{previous}}"
+        >Previous page</a
+      >{{/if}} {{#if next}}<a
+        class="button button-outline pagination"
+        href="{{next}}"
+        >Next page </a
+      >{{/if}}
+      <p class="context-note">
+        Ratings reflect past visits. They don’t show live occupancy or guarantee
+        current conditions.
+      </p>
+    </div>
+  </div>
+</section>

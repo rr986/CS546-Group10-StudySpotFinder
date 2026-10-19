@@ -1,0 +1,63 @@
+<section class="auth-page container">
+  <div class="auth-intro">
+    <span class="eyebrow">FIND YOUR PEOPLE. FIND YOUR PLACE.</span>
+    <h1>Make room<br />for <em>better studying.</em></h1>
+    <p>A community of students sharing the spots that work for them.</p>
+    
+  </div>
+  <div class="form-panel auth-panel">
+    <h2>Join Study Spot</h2>
+    <p>A small account. A lot of great places.</p>
+    {{#if error}}
+    <p class="error-banner" role="alert">{{error}}</p>
+    {{/if}}
+    <form method="POST" action="/register" data-validate>
+      <input type="hidden" name="_csrf" value="{{csrfToken}}" />
+      <p class="error-banner client-error" role="alert" hidden></p>
+      <label for="name">Display name</label
+      ><input type="text"
+        id="name"
+        name="name"
+        value="{{values.name}}"
+        required
+        minlength="2"
+        maxlength="50"
+        autocomplete="name"
+      /><label for="email">Email address</label
+      ><input
+        id="email"
+        name="email"
+        type="email"
+        value="{{values.email}}"
+        required
+        maxlength="254"
+        autocomplete="email"
+      /><label for="password">Password</label
+      ><input
+        id="password"
+        name="password"
+        type="password"
+        required
+        minlength="10"
+        maxlength="72"
+        autocomplete="new-password"
+      />
+      <p class="field-hint">
+        Use 10–72 characters, with an uppercase letter, number, and symbol.
+      </p>
+      <label for="confirmPassword">Confirm password</label
+      ><input
+        id="confirmPassword"
+        name="confirmPassword"
+        type="password"
+        required
+        minlength="10"
+        maxlength="72"
+        autocomplete="new-password"
+      /><button class="button" type="submit">
+        Create account 
+      </button>
+    </form>
+    <p class="form-footer">Already a member? <a href="/login">Log in</a></p>
+  </div>
+</section>

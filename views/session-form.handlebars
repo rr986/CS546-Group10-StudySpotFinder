@@ -1,0 +1,21 @@
+<section class="container form-page">
+  <a class="back-link" href="/places/{{place._id}}">Back to {{place.name}}</a>
+  <h1>{{title}}</h1>
+  <p>Meet at {{place.name}}, {{place.address}}, {{place.city}}.</p>
+  <p>All dates and times are Eastern time (America/New_York). A session does not reserve the location.</p>
+  <form class="form-panel wide-form" method="POST" action="{{action}}" data-validate>
+    <input type="hidden" name="_csrf" value="{{csrfToken}}" />
+    {{#if error}}<p class="error-banner" role="alert">{{error}}</p>{{/if}}
+    <p class="error-banner client-error" role="alert" hidden></p>
+    <label for="subject">Course or subject</label>
+    <input id="subject" name="subject" value="{{values.subject}}" minlength="2" maxlength="100" required placeholder="e.g. CS 546 midterm review" />
+    <label for="session-description">What will you work on?</label>
+    <textarea id="session-description" name="description" rows="4" minlength="10" maxlength="1000" required>{{values.description}}</textarea>
+    <label for="starts-at">Starts at (Eastern)</label>
+    <input id="starts-at" name="startsAt" type="datetime-local" value="{{values.startsAt}}" required />
+    <label for="ends-at">Ends at (Eastern)</label>
+    <input id="ends-at" name="endsAt" type="datetime-local" value="{{values.endsAt}}" required />
+    <div class="form-actions"><button class="button" type="submit">{{#if editing}}Save session{{else}}Create session{{/if}}</button>
+      <a href="/places/{{place._id}}">Cancel</a></div>
+  </form>
+</section>
