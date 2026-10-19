@@ -1,0 +1,9 @@
+node_modules/
+.env
+package-lock.json
+coverage/
+.DS_Store
+__MACOSX/
+.idea/
+playwright-report/
+test-results/
