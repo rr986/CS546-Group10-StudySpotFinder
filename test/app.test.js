@@ -378,7 +378,10 @@ test("Study Spot Finder integration and validation", async (t) => {
         assert.equal(mapPage.status, 200);
         assert.match(mapPage.body, /id="study-map"/);
         assert.match(mapPage.body, /Samuel C\. Williams Library/);
-        assert.equal((await guest.request(`/places/${place._id}`)).status, 200);
+        const detail = await guest.request(`/places/${place._id}`);
+        assert.equal(detail.status, 200);
+        assert.match(detail.body, /Added by Alice Chen on /);
+        assert.ok(!detail.body.includes(alice.email));
         assert.equal((await guest.request("/favorites")).status, 302);
         assert.equal((await guest.request("/places/new")).status, 302);
         assert.equal(
