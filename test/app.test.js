@@ -6,7 +6,7 @@ import { ObjectId } from "mongodb";
 // This uses a real, disposable mongod process, not a mock database.
 test("Study Spot Finder integration and validation", async (t) => {
   const mongo = await MongoMemoryServer.create({
-    instance: { args: ["--nounixsocket"] },
+    instance: { args: process.platform === "win32" ? [] : ["--nounixsocket"] },
   });
   process.env.MONGODB_URI = mongo.getUri();
   process.env.DB_NAME = "study_spot_finder_test";

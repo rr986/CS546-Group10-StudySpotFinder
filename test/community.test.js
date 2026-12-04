@@ -4,7 +4,7 @@ import { MongoMemoryServer } from "mongodb-memory-server";
 import { ObjectId } from "mongodb";
 
 test("Revised proposal community features", async t => {
-  const mongo = await MongoMemoryServer.create({ instance: { args: ["--nounixsocket"] } });
+  const mongo = await MongoMemoryServer.create({ instance: { args: process.platform === "win32" ? [] : ["--nounixsocket"] } });
   process.env.MONGODB_URI = mongo.getUri();
   process.env.DB_NAME = "study_spot_community_test";
   process.env.NODE_ENV = "test";
