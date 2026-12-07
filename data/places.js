@@ -43,8 +43,18 @@ export const findLikelyPlaces = async (clean, excludeId) => {
     longitude: { $type: "number" } };
   if (excludeId) query._id = { $ne: checkId(excludeId) };
   const records = await (await places()).find(query).toArray();
-  return records.filter(place => distanceMeters(clean, place) <= 100 &&
-    similarNames(clean.name, place.name)).map(serialize);
+  const matches = [];
+  for (const place of records) {
+    const distance = distanceMeters(clean, place);
+    if (distance <= 100 && similarNames(clean.name, place.name)) {
+      matches.push({ ...serialize(place), distanceMeters: distance });
+    }
+  }
+  matches.sort((a, b) => a.distanceMeters - b.distanceMeters);
+  return matches.map(place => ({
+    ...place,
+    distanceMeters: Math.round(place.distanceMeters),
+  }));
 };
 const rejectLikelyDuplicate = async (clean, excludeId) => {
   const matches = await findLikelyPlaces(clean, excludeId);

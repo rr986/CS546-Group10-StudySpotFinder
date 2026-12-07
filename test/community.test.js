@@ -153,6 +153,22 @@ test("Revised proposal community features", async t => {
       assert.match(duplicate.body, new RegExp(`/places/${place._id}`));
       assert.match(duplicate.body, /within 100 meters/);
     });
+    await t.test("nearby warning shows the closest listing first and excludes places past 100 meters", async () => {
+      const search = { ...input, name: "Harbor Reading Room", latitude: 40.73, longitude: -74.03 };
+      const far = await places.createPlace(owner._id, { ...search, address: "10 South Street", latitude: 40.72924 });
+      const near = await places.createPlace(owner._id, { ...search, address: "20 North Street", latitude: 40.73032 });
+      const outside = await places.createPlace(owner._id, { ...search, address: "30 East Street", longitude: -74.0288 });
+
+      const warning = await memberClient.post("/places", { ...search, address: "40 Center Street" });
+      assert.equal(warning.status, 409);
+      const nearLink = warning.body.indexOf(`href="/places/${near._id}"`);
+      const farLink = warning.body.indexOf(`href="/places/${far._id}"`);
+      assert.ok(nearLink >= 0 && farLink > nearLink);
+      assert.match(warning.body.slice(nearLink, farLink), /about 36 m away/);
+      assert.match(warning.body.slice(farLink), /about 85 m away/);
+      assert.ok(!warning.body.includes(outside._id));
+      assert.equal(await (await db.places()).countDocuments({ name: search.name }), 3);
+    });
     let active;
     await t.test("session routes create a shareable detail page and handle invalid forms", async () => {
       assert.equal((await guest.get(`/places/${place._id}/sessions/new`)).status, 302);

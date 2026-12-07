@@ -17,7 +17,11 @@
     {{#if matches}}
     <div class="notice" role="alert">
       <p>Is this the place you meant? These similar listings are within 100 meters:</p>
-      <ul>{{#each matches}}<li><a href="/places/{{_id}}">{{name}}</a> — {{address}}, {{city}}</li>{{/each}}</ul>
+      <ul>
+        {{#each matches}}
+        <li><a href="/places/{{_id}}">{{name}}</a> (about {{distanceMeters}} m away): {{address}}, {{city}}</li>
+        {{/each}}
+      </ul>
     </div>
     {{/if}}
     <p class="error-banner client-error" role="alert" hidden></p>
