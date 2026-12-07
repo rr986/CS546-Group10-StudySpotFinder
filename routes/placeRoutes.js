@@ -1,6 +1,7 @@
 import express from "express";
 import * as places from "../data/places.js";
 import * as reviews from "../data/reviews.js";
+import { getUserById } from "../data/users.js";
 import { favoriteIds } from "../data/favorites.js";
 import { authMiddleware } from "../middleware.js";
 import { listUpcomingSessions } from "../data/sessions.js";
@@ -77,6 +78,7 @@ export const renderDetail = async (
   communityError,
 ) => {
   const place = await places.getPlace(id);
+  const contributor = await getUserById(place.ownerId);
   id = place._id;
   const summary = await places.getSummary(id);
   const list = await reviews.listReviews(id);
@@ -92,6 +94,7 @@ export const renderDetail = async (
   return res.status(status).render("detail", {
     title: place.name,
     place,
+    contributorName: contributor.name,
     summary,
     reviews: list,
     ownReview,
