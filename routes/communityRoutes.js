@@ -14,8 +14,16 @@ for (const [action, method, field, success] of [
       res.redirect(303, `/places/${req.params.id}?notice=${success}#community`);
     } catch (error) {
       if (!error.status || error.status === 404) return next(error);
-      try { await renderDetail(req, res, req.params.id, null, null, error.status, error.message); }
-      catch (renderError) { next(renderError); }
+      try {
+        if (action === "flags" && error.status === 400) {
+          res.locals.flagError = error.message;
+          res.locals.flagNote = typeof req.body.note === "string" ? req.body.note : "";
+          return await renderDetail(req, res, req.params.id, null, null, error.status);
+        }
+        await renderDetail(req, res, req.params.id, null, null, error.status, error.message);
+      } catch (renderError) {
+        next(renderError);
+      }
     }
   });
 }

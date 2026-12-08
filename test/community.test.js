@@ -199,6 +199,21 @@ test("Revised proposal community features", async t => {
       assert.doesNotMatch((await guest.get(`/places/${place._id}`)).body, new RegExp(`/sessions/${active}`));
       assert.equal((await guest.get(`/sessions/${missing}`)).status, 404);
     });
+    await t.test("an invalid correction note stays in the form and is not saved", async () => {
+      const collection = await db.listingFlags();
+      const before = await collection.countDocuments();
+      const detailPath = `/places/${place._id}`;
+      const rejected = await memberClient.post(`${detailPath}/flags`, { note: "<x>" });
+      assert.equal(rejected.status, 400);
+      assert.match(rejected.body, /id="flag-error"[^>]*>[^<]*Correction note/);
+      assert.match(rejected.body, /<textarea id="flag-note"[^>]*aria-describedby="flag-error"[^>]*>&lt;x&gt;<\/textarea>/);
+      assert.equal(await collection.countDocuments(), before);
+
+      const fresh = await memberClient.get(detailPath);
+      assert.equal(fresh.status, 200);
+      assert.match(fresh.body, /<textarea id="flag-note"[^>]*><\/textarea>/);
+      assert.doesNotMatch(fresh.body, /id="flag-error"/);
+    });
     await t.test("crowd and flag routes validate, protect writes, and render contributor feedback", async () => {
       assert.equal((await memberClient.post(`/places/${place._id}/crowd-reports`, { level: "wrong" })).status, 400);
       const result = await memberClient.post(`/places/${place._id}/crowd-reports`, { level: "plenty", userId: owner._id });

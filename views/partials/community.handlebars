@@ -49,7 +49,8 @@
       <input type="hidden" name="_csrf" value="{{csrfToken}}" />
       <p class="error-banner client-error" role="alert" hidden></p>
       <label for="flag-note">Tell the contributor what needs correcting</label>
-      <textarea id="flag-note" name="note" rows="2" minlength="5" maxlength="500" required></textarea>
+      {{#if flagError}}<p id="flag-error" class="error-banner" role="alert">{{flagError}}</p>{{/if}}
+      <textarea id="flag-note" name="note" rows="2" minlength="5" maxlength="500" required{{#if flagError}} aria-invalid="true" aria-describedby="flag-error"{{/if}}>{{flagNote}}</textarea>
       <button class="button button-outline" type="submit">Send correction note</button>
     </form>
     {{else}}<a href="/login">Log in to flag incorrect information</a>{{/if}}
