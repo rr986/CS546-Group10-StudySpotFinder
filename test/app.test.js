@@ -465,6 +465,24 @@ test("Study Spot Finder integration and validation", async (t) => {
         assert.match((await client.request("/favorites")).body, /A Quiet Spot/);
       },
     );
+    await t.test("Cancel returns to the listing when editing and to browse when adding", async () => {
+      const details = `/places/${place._id}`;
+      const edit = details + "/edit";
+      const invalid = { ...valid, name: " " };
+      const cancelLink = /<a\s+href="([^"]+)"[^>]*>\s*Cancel\s*<\/a>/;
+
+      for (const [formPath, submitPath, destination] of [
+        ["/places/new", "/places", "/"],
+        [edit, edit, details],
+      ]) {
+        const page = await client.request(formPath);
+        assert.equal(page.status, 200);
+        assert.equal(page.body.match(cancelLink)?.[1], destination);
+        const rejected = await client.post(submitPath, invalid);
+        assert.equal(rejected.status, 400);
+        assert.equal(rejected.body.match(cancelLink)?.[1], destination);
+      }
+    });
     await t.test(
       "HTML forms handle validation errors without crashing and escape user text",
       async () => {
