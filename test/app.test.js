@@ -30,8 +30,15 @@ test("Study Spot Finder integration and validation", async (t) => {
         assert.equal(await (await collections.places()).countDocuments(), 6);
         assert.equal((await places.listMappedPlaces()).length, 6);
         assert.equal(await (await collections.reviews()).countDocuments(), 10);
+        const library = await (await collections.places()).findOne({ name: "Samuel C. Williams Library" });
+        const sam = await (await collections.users()).findOne({ email: "sam@example.test" });
+        const flags = await collections.listingFlags();
+        const flag = await flags.findOne({ placeId: library._id, userId: sam._id, status: "open" });
+        assert.ok(flag, "Sam's correction note should be open on the library listing");
         await seedDemo();
         assert.equal(await (await collections.places()).countDocuments(), 6);
+        assert.equal(await flags.countDocuments(), 1);
+        assert.ok(await flags.findOne({ _id: flag._id }), "Reseeding should preserve the original note");
       },
     );
     const password = "ValidPassword!2026";

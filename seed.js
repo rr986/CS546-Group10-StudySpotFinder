@@ -15,6 +15,7 @@ import { createReview } from "./data/reviews.js";
 import { setFavorite } from "./data/favorites.js";
 import { createSession } from "./data/sessions.js";
 import { createCrowdReport } from "./data/crowdReports.js";
+import { createListingFlag } from "./data/listingFlags.js";
 
 // Adapted from the scheduler's seed: async creation + bcrypt hashes + related IDs.
 // Unlike the old seed, it never deletes existing records.
@@ -140,10 +141,13 @@ export const seedDemo = async () => {
     startsAt: start.toISOString(), endsAt: end.toISOString(),
   });
   await createCrowdReport(created[0]._id, members[1]._id, "some");
+  await createListingFlag(created[0]._id, members[1]._id,
+    "The address is for the whole campus. Could you add directions to the library entrance?");
   console.log(
-    "Seeded 6 Stevens campus spaces, 3 demo accounts, 10 fictional reviews, 2 favorites, 1 demo session, and 1 sample crowd report.",
+    "Seeded 6 Stevens campus spaces, 3 demo accounts, 10 fictional reviews, 2 favorites, 1 demo session, 1 sample crowd report, and 1 listing flag.",
   );
   console.log("Demo login: alex@example.test / StudySpot!2026");
+  console.log("Open Samuel C. Williams Library as Alex to see the sample correction note.");
   console.log(
     "Check current access and hours; demo reviews, sessions, and crowd reports are fictional.",
   );
