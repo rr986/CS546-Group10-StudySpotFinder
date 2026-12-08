@@ -10,10 +10,12 @@ import {
 } from "../helpers.js";
 import { getUserById } from "./users.js";
 
-const normalizeName = name => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-const similarNames = (first, second) => {
-  first = normalizeName(first);
-  second = normalizeName(second);
+const normalizeName = name =>
+  name.toLowerCase().normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+const similarNames = (firstName, secondName) => {
+  const first = normalizeName(firstName);
+  const second = normalizeName(secondName);
+  if (!first || !second) return firstName.trim() === secondName.trim();
   if (first === second) return true;
   // Normalized edit distance catches small misspellings; comparing token sets
   // also catches reordered names such as Williams Library / Library Williams.

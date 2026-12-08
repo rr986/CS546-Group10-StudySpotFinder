@@ -47,6 +47,23 @@ test("Revised proposal community features", async t => {
       await places.updatePlace(place._id, owner._id, input);
       assert.equal(await (await db.places()).countDocuments(), 3);
     });
+    await t.test("nearby matching keeps distinct place names in their original script", async () => {
+      const location = { ...input, latitude: 40.72, longitude: -74.02 };
+      const add = (name, address) => places.createPlace(owner._id, { ...location, name, address });
+      const matches = (id) => error =>
+        error.status === 409 && error.matches?.some(place => place._id === id);
+
+      const library = await add("白石图书馆", "10 River Street");
+      const readingRoom = await add("东河阅览室", "12 River Street");
+      assert.notEqual(library._id, readingRoom._id);
+      await assert.rejects(add("白石图书馆", "14 River Street"), matches(library._id));
+
+      const cafe = await add("Été", "16 River Street");
+      await assert.rejects(add("E\u0301te\u0301", "18 River Street"), matches(cafe._id));
+      const stars = await add("★★★", "20 River Street");
+      await add("◆◆◆", "22 River Street");
+      await assert.rejects(add("★★★", "24 River Street"), matches(stars._id));
+    });
     await t.test("session validates records, fields, date bounds, and Eastern timezone", async () => {
       for (const change of [{ subject: " " }, { description: "short" }, { startsAt: future(-1) },
         { endsAt: future(23) }, { startsAt: "not a date" }, { startsAt: [] },
