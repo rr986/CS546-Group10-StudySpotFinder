@@ -26,6 +26,7 @@ const placeForm = (values = {}, editId) => ({
   title: editId ? "Edit your study spot" : "Share a study spot",
   values,
   editing: Boolean(editId),
+  cancelUrl: editId ? `/places/${encodeURIComponent(editId)}` : "/",
   action: editId ? `/places/${editId}/edit` : "/places",
   categoryOptions: categoryOptions(values.category),
   hasMap: true,
