@@ -23,6 +23,15 @@ test("Study Spot Finder integration and validation", async (t) => {
   let server;
   try {
     await collections.ensureIndexes();
+    await t.test("concurrent connections share a database and collection getters survive reconnect", async () => {
+      const databases = await Promise.all(Array.from({ length: 8 }, () => connection.dbConnection()));
+      assert.ok(databases.every(database => database === databases[0]));
+      await connection.closeConnection();
+      const reopened = await Promise.all(Array.from({ length: 8 }, () => connection.dbConnection()));
+      assert.ok(reopened.every(database => database === reopened[0]));
+      assert.notEqual(reopened[0], databases[0]);
+      assert.equal(await (await collections.users()).countDocuments(), 0);
+    });
     await t.test(
       "seed creates complete demo data and never deletes on rerun",
       async () => {
