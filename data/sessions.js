@@ -60,9 +60,8 @@ export const joinSession = async (id, userId) => {
   if (record.status !== "scheduled" || new Date(record.startsAt) <= new Date())
     throw new AppError("This session is canceled or has already started.", 409);
   const user = checkId(userId);
-  // The membership condition and update are atomic, including simultaneous joins.
   const result = await (await studySessions()).updateOne({ _id: checkId(id),
-    status: "scheduled", startsAt: { $gt: new Date() }, attendeeIds: { $ne: user } },
+    status: "scheduled", startsAt: { $gt: new Date() }, organizerId: { $ne: user }, attendeeIds: { $ne: user } },
     { $addToSet: { attendeeIds: user }, $set: { updatedAt: new Date() } });
   if (!result.modifiedCount) throw new AppError("You already joined this session, or it is no longer open.", 409);
   return getSession(id);
