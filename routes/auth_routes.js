@@ -12,7 +12,6 @@ const establishSession = (req, user) =>
       req.session.save((error) => (error ? reject(error) : resolve()));
     });
   });
-// The scheduler's GET/POST routes and try/catch rendering pattern are reused here.
 router
   .route("/register")
   .get(loginRedirectMiddleware, (req, res) =>
@@ -20,11 +19,10 @@ router
   )
   .post(loginRedirectMiddleware, async (req, res, next) => {
     try {
-      if (
-        checkPassword(req.body.password) !==
-        checkPassword(req.body.confirmPassword)
-      )
+      if (typeof req.body.password !== "string" || typeof req.body.confirmPassword !== "string" ||
+          req.body.password !== req.body.confirmPassword)
         throw new AppError("Passwords do not match.");
+      checkPassword(req.body.password);
       const user = await register(
         req.body.name,
         req.body.email,
@@ -63,7 +61,8 @@ router
 router.post("/logout", authMiddleware, (req, res, next) => {
   req.session.destroy((error) => {
     if (error) return next(error);
-    res.clearCookie("AuthenticationState");
+    res.clearCookie("AuthenticationState", { path: "/", httpOnly: true, sameSite: "lax",
+      secure: process.env.NODE_ENV === "production" });
     return res.redirect(303, "/");
   });
 });

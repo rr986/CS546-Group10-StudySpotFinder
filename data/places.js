@@ -11,14 +11,17 @@ import {
 import { getUserById } from "./users.js";
 
 const normalizeName = name =>
-  name.toLowerCase().normalize("NFC").replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+  name.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
 const similarNames = (firstName, secondName) => {
   const first = normalizeName(firstName);
   const second = normalizeName(secondName);
   if (!first || !second) return firstName.trim() === secondName.trim();
   if (first === second) return true;
-  // Normalized edit distance catches small misspellings; comparing token sets
-  // also catches reordered names such as Williams Library / Library Williams.
+  const a = new Set(first.split(" ")), b = new Set(second.split(" "));
+  const overlap = [...a].filter(word => b.has(word)).length;
+  if (overlap / new Set([...a, ...b]).size >= 0.75) return true;
+  const length = Math.max(first.length, second.length);
+  if (Math.abs(first.length - second.length) / length > 0.2) return false;
   let previous = Array.from({ length: second.length + 1 }, (_, i) => i);
   for (let i = 1; i <= first.length; i++) {
     const current = [i];
@@ -27,10 +30,7 @@ const similarNames = (firstName, secondName) => {
         previous[j - 1] + (first[i - 1] === second[j - 1] ? 0 : 1));
     previous = current;
   }
-  const a = new Set(first.split(" ")), b = new Set(second.split(" "));
-  const overlap = [...a].filter(word => b.has(word)).length;
-  return previous[second.length] / Math.max(first.length, second.length) <= 0.2 ||
-    overlap / new Set([...a, ...b]).size >= 0.75;
+  return previous[second.length] / length <= 0.2;
 };
 export const distanceMeters = (a, b) => {
   const radians = value => value * Math.PI / 180;
@@ -116,8 +116,10 @@ export const updatePlace = async (id, ownerId, input) => {
   }
 };
 
-// Summaries use the same plain JavaScript loops and arrays as the labs.
 export const summarizeReviews = (records) => {
+  if (!Array.isArray(records) || records.some(review => !review || dimensions.some(dimension =>
+    !Number.isInteger(review[dimension]) || review[dimension] < 1 || review[dimension] > 5)))
+    throw new AppError("Stored review ratings are invalid.", 500);
   const summary = {
     count: records.length,
     quietness: null,

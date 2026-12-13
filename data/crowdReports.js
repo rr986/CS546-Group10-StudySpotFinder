@@ -16,9 +16,9 @@ export const getCurrentCrowdReport = async placeId => {
   await getPlace(placeId);
   const now = new Date();
   const cutoff = new Date(now.getTime() - CROWD_REPORT_MINUTES * 60 * 1000);
-  // No TTL index: expired reports remain available as history.
   const record = await (await crowdReports()).findOne({ placeId: checkId(placeId),
-    createdAt: { $gt: cutoff, $lte: now } }, { sort: { createdAt: -1, _id: -1 } });
+    level: { $in: crowdLevels }, createdAt: { $gt: cutoff, $lte: now } },
+    { sort: { createdAt: -1, _id: -1 } });
   if (!record) return null;
   return { ...serialize(record), ageMinutes: Math.floor((now - record.createdAt) / 60000),
     expiresAt: new Date(record.createdAt.getTime() + CROWD_REPORT_MINUTES * 60000) };

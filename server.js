@@ -7,7 +7,6 @@ import { randomBytes } from "node:crypto";
 import configRoutes from "./routes/index.js";
 import loggingMiddleware, { csrfMiddleware } from "./middleware.js";
 
-// Adapted directly from the scheduler's app.js bootstrap.
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const labels = {
   wifi: "Wi-Fi",
@@ -98,7 +97,8 @@ export const createApp = () => {
     const status =
       error.status >= 400 && error.status < 600 ? error.status : 500;
     if (status >= 500) console.error(error);
-    const message =
+    const message = error.type === "entity.parse.failed" ? "The request contains invalid JSON." :
+      error.type === "entity.too.large" ? "The request is too large." :
       status >= 500 ? "Something went wrong. Please try again." : error.message;
     if (req.path.startsWith("/api/"))
       return res.status(status).json({ error: message });

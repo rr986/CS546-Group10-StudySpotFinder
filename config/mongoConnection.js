@@ -1,28 +1,38 @@
 import { MongoClient } from "mongodb";
 import { mongoConfig } from "./settings.js";
 
-// Reused scheduler pattern, with safe shutdown and failed-connect cleanup.
 let _connection;
 let _db;
+let _connecting;
 const dbConnection = async () => {
-  if (!_connection) {
-    _connection = new MongoClient(mongoConfig.serverUrl, {
+  if (_db) return _db;
+  if (!_connecting) {
+    const client = new MongoClient(mongoConfig.serverUrl, {
       serverSelectionTimeoutMS: 5000,
     });
-    try {
-      await _connection.connect();
-      _db = _connection.db(mongoConfig.database);
-    } catch (error) {
-      await _connection.close();
-      _connection = undefined;
-      throw error;
-    }
+    _connecting = (async () => {
+      try {
+        await client.connect();
+        _connection = client;
+        _db = client.db(mongoConfig.database);
+        return _db;
+      } catch (error) {
+        await client.close();
+        throw error;
+      } finally {
+        _connecting = undefined;
+      }
+    })();
   }
-  return _db;
+  return _connecting;
 };
 const closeConnection = async () => {
-  if (_connection) await _connection.close();
+  if (_connecting) {
+    try { await _connecting; } catch { return; }
+  }
+  const client = _connection;
   _connection = undefined;
   _db = undefined;
+  if (client) await client.close();
 };
 export { dbConnection, closeConnection };

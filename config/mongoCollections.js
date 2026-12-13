@@ -1,13 +1,8 @@
 import { dbConnection } from "./mongoConnection.js";
-// Reused from the scheduler/lecture code: one reference per collection.
 const getCollectionFn = (collection) => {
-  let _col;
   return async () => {
-    if (!_col) {
-      const db = await dbConnection();
-      _col = db.collection(collection);
-    }
-    return _col;
+    const db = await dbConnection();
+    return db.collection(collection);
   };
 };
 export const users = getCollectionFn("users");

@@ -9,7 +9,6 @@ export const favoriteIds = async (userId) => {
     .toArray();
   return rows.map((row) => row.placeId.toString());
 };
-// Send the intended state rather than "toggle", so retries cannot undo a save.
 export const setFavorite = async (userId, placeId, saved) => {
   if (typeof saved !== "boolean")
     throw new AppError("Saved must be true or false.");
@@ -25,7 +24,8 @@ export const setFavorite = async (userId, placeId, saved) => {
         { upsert: true },
       );
     } catch (error) {
-      if (error.code !== 11000) throw error;
+      if (error.code !== 11000 || !(await collection.findOne(pair, { projection: { _id: 1 } })))
+        throw error;
     }
   } else await collection.deleteOne(pair);
   return { saved };

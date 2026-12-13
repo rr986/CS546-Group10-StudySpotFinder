@@ -64,6 +64,12 @@ test("Revised proposal community features", async t => {
       await add("◆◆◆", "22 River Street");
       await assert.rejects(add("★★★", "24 River Street"), matches(stars._id));
     });
+    await t.test("compatibility Unicode names match without merging unrelated scripts", async () => {
+      await assert.rejects(places.createPlace(member._id, { ...input,
+        name: "Ｗｉｌｌｉａｍｓ Study Library", address: "Another door" }), /similar place/);
+      assert.throws(() => places.summarizeReviews([{ quietness: 5, wifi: NaN, outlets: 3, seating: 4 }]),
+        error => error.status === 500);
+    });
     await t.test("session validates records, fields, date bounds, and Eastern timezone", async () => {
       for (const change of [{ subject: " " }, { description: "short" }, { startsAt: future(-1) },
         { endsAt: future(23) }, { startsAt: "not a date" }, { startsAt: [] },
@@ -87,6 +93,11 @@ test("Revised proposal community features", async t => {
       assert.equal(detail.attendeeIds.length, 2);
       assert.deepEqual(detail.attendees.find(p => p._id === member._id), { _id: member._id, name: "Class Mate" });
       assert.equal(detail.organizerName, "Listing Owner");
+      await (await db.studySessions()).updateOne({ _id: ObjectId.createFromHexString(meetup._id) },
+        { $pull: { attendeeIds: ObjectId.createFromHexString(owner._id) } });
+      await assert.rejects(sessions.joinSession(meetup._id, owner._id), /already joined/);
+      await (await db.studySessions()).updateOne({ _id: ObjectId.createFromHexString(meetup._id) },
+        { $addToSet: { attendeeIds: ObjectId.createFromHexString(owner._id) } });
       await assert.rejects(sessions.joinSession(meetup._id, missing));
     });
     await t.test("only organizer edits or cancels; members can leave and rejoin", async () => {
@@ -124,6 +135,10 @@ test("Revised proposal community features", async t => {
       await new Promise(resolve => setTimeout(resolve, 5));
       await crowds.createCrowdReport(place._id, member._id, "busy");
       assert.equal((await crowds.getCurrentCrowdReport(place._id)).level, "busy");
+      const invalid = await (await db.crowdReports()).insertOne({ placeId: ObjectId.createFromHexString(place._id),
+        userId: ObjectId.createFromHexString(member._id), level: "invalid", createdAt: new Date() });
+      assert.equal((await crowds.getCurrentCrowdReport(place._id)).level, "busy");
+      assert.ok(await (await db.crowdReports()).findOne({ _id: invalid.insertedId }));
     });
     let flag;
     await t.test("correction notes are cleaned, visible only to the contributor, and resolvable", async () => {
