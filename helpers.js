@@ -9,9 +9,10 @@ export class AppError extends Error {
 export const categories = ["library", "cafe", "campus", "coworking"];
 export const dimensions = ["quietness", "wifi", "outlets", "seating"];
 
-// Adapted scheduler isValidString: names/addresses may legitimately include numbers.
 export const isValidString = (value, min, max, name) => {
   if (typeof value !== "string") throw new AppError(`${name} must be text.`);
+  if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(value))
+    throw new AppError(`${name} contains an invalid control character.`);
   value = value.trim();
   if (value.length < min || value.length > max) {
     throw new AppError(`${name} must contain ${min}–${max} characters.`);
@@ -51,8 +52,9 @@ export const checkEmail = (value) => {
   return value;
 };
 export const checkPassword = (value) => {
-  value = checkString(value, "Password", 10, 72);
-  // bcrypt limits passwords by UTF-8 bytes, not JavaScript character count.
+  if (typeof value !== "string" || value.length < 10 || value.length > 72)
+    throw new AppError("Password must contain 10–72 characters.");
+  if (/\s/.test(value)) throw new AppError("Password cannot contain whitespace.");
   if (Buffer.byteLength(value, "utf8") > 72)
     throw new AppError("Password must be at most 72 UTF-8 bytes.");
   if (!/[A-Z]/.test(value) || !/\d/.test(value) || !/[!@#$%^&*]/.test(value))
@@ -137,21 +139,24 @@ export const safeFormValues = (input, fields) =>
 export const crowdLevels = ["plenty", "some", "busy"];
 export const CROWD_REPORT_MINUTES = 90;
 
-// The campus uses Eastern time. Local form values are converted explicitly,
-// so running Node on a computer in another timezone does not shift a meetup.
+const easternFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/New_York", year: "numeric", month: "2-digit",
+  day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
 export const easternDateTime = (value) => {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/New_York", year: "numeric", month: "2-digit",
-    day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(new Date(value));
+  const date = new Date(value);
+  if (value === null || !Number.isFinite(date.getTime()))
+    throw new AppError("Enter a valid date and time.");
+  const parts = easternFormatter.formatToParts(date);
   const get = name => parts.find(part => part.type === name).value;
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 };
 export const parseSessionDate = (value, name) => {
   value = checkString(value, name, 16, 40);
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) {
-    // Both Eastern UTC offsets are tried; the round trip rejects invalid dates
-    // and the nonexistent local hour when daylight-saving time begins.
+    const calendar = new Date(value + ":00Z");
+    if (!Number.isFinite(calendar.getTime()) || calendar.toISOString().slice(0, 16) !== value)
+      throw new AppError(`${name} must be a valid calendar date and time.`);
     const candidates = ["-04:00", "-05:00"].map(offset => new Date(value + offset))
       .filter(date => Number.isFinite(date.getTime()) && easternDateTime(date) === value);
     if (candidates.length !== 1)
