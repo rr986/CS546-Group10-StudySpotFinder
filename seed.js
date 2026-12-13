@@ -16,30 +16,20 @@ import { setFavorite } from "./data/favorites.js";
 import { createSession } from "./data/sessions.js";
 import { createCrowdReport } from "./data/crowdReports.js";
 import { createListingFlag } from "./data/listingFlags.js";
+import { validatePlace, checkPassword } from "./helpers.js";
 
-// Adapted from the scheduler's seed: async creation + bcrypt hashes + related IDs.
-// Unlike the old seed, it never deletes existing records.
 export const seedDemo = async () => {
-  await ensureIndexes();
+  if (process.env.NODE_ENV === "production")
+    throw new Error("Demo seeding is disabled in production.");
+  const password = checkPassword("StudySpot!2026");
   for (const getCollection of [users, places, reviews, favorites, studySessions, crowdReports, listingFlags]) {
-    if ((await (await getCollection()).countDocuments({})) > 0) {
+    if (await (await getCollection()).findOne({}, { projection: { _id: 1 } })) {
       console.log(
         "Seed skipped: database already contains data. No records were changed.",
       );
-      return;
+      return { seeded: false };
     }
   }
-  const members = [];
-  for (const [name, email] of [
-    ["Alex Morgan", "alex@example.test"],
-    ["Sam Rivera", "sam@example.test"],
-    ["Jordan Lee", "jordan@example.test"],
-  ]) {
-    members.push(await register(name, email, "StudySpot!2026"));
-  }
-  // Locations are real Stevens campus spaces; reviews below are demonstration data.
-  // Coordinates are approximate building-level map markers, not exact indoor rooms.
-  // Campus address is used as a general address, not an individual building entrance.
   const samplePlaces = [
     {
       name: "Samuel C. Williams Library",
@@ -102,10 +92,22 @@ export const seedDemo = async () => {
         "The Gina M. Addeo Commons East is a first-floor University Center lounge space. Check current access and event use before visiting.",
     },
   ];
+  const notice = "Demo listing: reviews and activity are fictional. Map markers are approximate building locations; addresses identify the campus or building, not a specific entrance.";
+  const preparedPlaces = samplePlaces.map(place => validatePlace({ ...place,
+    description: `${place.description} ${notice}` }));
+  if (new Set(preparedPlaces.map(place => place.listingKey)).size !== preparedPlaces.length)
+    throw new Error("Demo places contain duplicate listings.");
+  await ensureIndexes();
+  const members = [];
+  for (const [name, email] of [
+    ["Alex Morgan", "alex@example.test"],
+    ["Sam Rivera", "sam@example.test"],
+    ["Jordan Lee", "jordan@example.test"],
+  ]) members.push(await register(name, email, password));
   const created = [];
   for (let i = 0; i < samplePlaces.length; i++)
     created.push(
-      await createPlace(members[i % members.length]._id, samplePlaces[i]),
+      await createPlace(members[i % members.length]._id, preparedPlaces[i]),
     );
   const ratings = [
     [5, 4, 4, 5],
@@ -151,6 +153,8 @@ export const seedDemo = async () => {
   console.log(
     "Check current access and hours; demo reviews, sessions, and crowd reports are fictional.",
   );
+  return { seeded: true, places: created.length, users: members.length,
+    reviews: ratings.length * comments.length };
 };
 
 if (

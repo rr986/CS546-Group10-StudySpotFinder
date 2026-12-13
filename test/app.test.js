@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { ObjectId } from "mongodb";
 
-// This uses a real, disposable mongod process, not a mock database.
-test("Study Spot Finder integration and validation", async (t) => {
+test("Study Spot Finder integration and validation", { timeout: 120000 }, async (t) => {
   const mongo = await MongoMemoryServer.create({
     instance: { args: process.platform === "win32" ? [] : ["--nounixsocket"] },
   });
+  t.after(async () => { await mongo.stop(); });
   process.env.MONGODB_URI = mongo.getUri();
   process.env.DB_NAME = "study_spot_finder_test";
   process.env.NODE_ENV = "test";
@@ -35,7 +35,7 @@ test("Study Spot Finder integration and validation", async (t) => {
     await t.test(
       "seed creates complete demo data and never deletes on rerun",
       async () => {
-        await seedDemo();
+        assert.deepEqual(await seedDemo(), { seeded: true, places: 6, users: 3, reviews: 10 });
         assert.equal(await (await collections.places()).countDocuments(), 6);
         assert.equal((await places.listMappedPlaces()).length, 6);
         assert.equal(await (await collections.reviews()).countDocuments(), 10);
@@ -44,7 +44,14 @@ test("Study Spot Finder integration and validation", async (t) => {
         const flags = await collections.listingFlags();
         const flag = await flags.findOne({ placeId: library._id, userId: sam._id, status: "open" });
         assert.ok(flag, "Sam's correction note should be open on the library listing");
-        await seedDemo();
+        assert.match(library.description, /Map markers are approximate/);
+        assert.match(library.description, /not a specific entrance/);
+        const before = await flags.findOne({ _id: flag._id });
+        assert.deepEqual(await seedDemo(), { seeded: false });
+        assert.deepEqual(await flags.findOne({ _id: flag._id }), before);
+        process.env.NODE_ENV = "production";
+        try { await assert.rejects(seedDemo(), /disabled in production/); }
+        finally { process.env.NODE_ENV = "test"; }
         assert.equal(await (await collections.places()).countDocuments(), 6);
         assert.equal(await flags.countDocuments(), 1);
         assert.ok(await flags.findOne({ _id: flag._id }), "Reseeding should preserve the original note");
@@ -355,6 +362,7 @@ test("Study Spot Finder integration and validation", async (t) => {
       token = "";
       async request(path, options = {}) {
         const response = await fetch(base + path, {
+          signal: AbortSignal.timeout(10000),
           redirect: "manual",
           ...options,
           headers: { Cookie: this.cookie, ...options.headers },
@@ -625,6 +633,5 @@ test("Study Spot Finder integration and validation", async (t) => {
   } finally {
     if (server) await new Promise((resolve) => server.close(resolve));
     await connection.closeConnection();
-    await mongo.stop();
   }
 });
