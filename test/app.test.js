@@ -408,6 +408,22 @@ test("Study Spot Finder integration and validation", async (t) => {
         assert.equal((await guest.request("/no-such-page")).status, 404);
       },
     );
+    await t.test("unknown APIs and malformed requests return safe JSON errors", async () => {
+      const unknown = await guest.request("/api/not-a-route");
+      assert.equal(unknown.status, 404);
+      assert.deepEqual(JSON.parse(unknown.body), { error: "We could not find that endpoint." });
+      const malformed = await guest.request("/api/favorites/example", { method: "POST",
+        headers: { "Content-Type": "application/json" }, body: '{"private":"do-not-echo",' });
+      assert.equal(malformed.status, 400);
+      assert.deepEqual(JSON.parse(malformed.body), { error: "The request contains invalid JSON." });
+      const oversized = await guest.request("/api/favorites/example", { method: "POST",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "x".repeat(21000) }) });
+      assert.equal(oversized.status, 413);
+      assert.deepEqual(JSON.parse(oversized.body), { error: "The request is too large." });
+      for (const guess of ["wrong", " ValidPassword!2026", "ValidPassword!2026 "])
+        await assert.rejects(people.login(alice.email, guess), error => error.status === 401 && /incorrect/.test(error.message));
+      await assert.rejects(people.login("missing@example.test", password), /incorrect/);
+    });
     await t.test(
       "invalid and Unicode CSRF tokens fail safely before any mutation",
       async () => {

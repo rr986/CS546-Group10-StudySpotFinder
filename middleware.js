@@ -1,11 +1,12 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
-// Adapted from the scheduler: session-based route protection and request logging.
 const loggingMiddleware = (req, res, next) => {
   if (process.env.NODE_ENV !== "test") {
-    console.log(
-      `[${new Date().toUTCString()}] ${req.method} ${req.path} (${req.session.user ? "Authenticated" : "Guest"})`,
-    );
+    const started = performance.now();
+    const state = req.session.user ? "Authenticated" : "Guest";
+    res.once("finish", () => console.log(
+      `[${new Date().toUTCString()}] ${req.method} ${req.path} (${state}) ${res.statusCode} ${Math.round(performance.now() - started)}ms`,
+    ));
   }
   next();
 };
