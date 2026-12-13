@@ -37,3 +37,62 @@ test("Eastern conversion rejects invalid values and handles leap days and DST in
   assert.equal(result.status, 0);
   assert.equal(result.stdout.trim(), "2027-07-15T14:00:00.000Z");
 });
+
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+const validationSource = readFileSync(new URL("../public/js/client_side_validation.js", import.meta.url), "utf8");
+const submitForm = (action, values) => {
+  let submit, prevented = false;
+  const error = { textContent: "", hidden: true };
+  const fields = Object.entries(values).map(([name, value]) => ({ name, id: name, value,
+    type: /password/i.test(name) ? "password" : "text", required: true,
+    minLength: /password/i.test(name) && action === "/register" ? 10 : 0, maxLength: 1000,
+    setAttribute() {}, removeAttribute() {}, checkValidity: () => true, focus() {}, scrollIntoView() {} }));
+  const form = { action, elements: Object.fromEntries(fields.map(field => [field.name, field])),
+    addEventListener: (_, handler) => { submit = handler; }, querySelectorAll: () => fields,
+    querySelector: selector => selector === ".client-error" ? error : null };
+  runInNewContext(validationSource, { URL, TextEncoder,
+    document: { baseURI: "https://example.test/", querySelectorAll: selector => selector === "form[data-validate]" ? [form] : [] } });
+  submit({ preventDefault: () => { prevented = true; } });
+  return { prevented, error, fields: form.elements };
+};
+test("browser registration rejects padded and oversized passwords without changing them", () => {
+  const password = " StudySpot!2026 ";
+  const padded = submitForm("/register", { password, confirmPassword: password });
+  assert.equal(padded.prevented, true);
+  assert.equal(padded.fields.password.value, password);
+  assert.match(padded.error.textContent, /whitespace/);
+  assert.equal(submitForm("/register", { password: "StudySpot!2026", confirmPassword: "StudySpot!2026" }).prevented, false);
+  const oversized = "A1!" + "é".repeat(35);
+  assert.match(submitForm("/register", { password: oversized, confirmPassword: oversized }).error.textContent, /UTF-8/);
+});
+test("browser sign-in keeps the exact password and session forms reject reversed times", () => {
+  const signin = submitForm("/login", { email: " alice@example.test ", password: "wrong" });
+  assert.equal(signin.prevented, false);
+  assert.equal(signin.fields.email.value, "alice@example.test");
+  assert.equal(signin.fields.password.value, "wrong");
+  assert.equal(submitForm("/sessions/new", { startsAt: "2027-07-15T11:00", endsAt: "2027-07-15T10:00" }).prevented, true);
+});
+test("failed favorite responses restore controls and do not claim the database is unchanged", async () => {
+  const source = readFileSync(new URL("../public/js/favorites.js", import.meta.url), "utf8");
+  for (const outcome of ["network", "malformed"]) {
+    let click;
+    const feedback = { textContent: "" };
+    const attributes = { "aria-pressed": "false" };
+    const button = { disabled: false, dataset: { favorite: "abc", name: "Test place" },
+      addEventListener: (_, handler) => { click = handler; }, closest: () => ({ querySelector: () => feedback }),
+      getAttribute: key => attributes[key], setAttribute: (key, value) => { attributes[key] = value; },
+      removeAttribute: key => { delete attributes[key]; } };
+    runInNewContext(source, { AbortSignal,
+      document: { querySelectorAll: () => [button], querySelector: () => ({ content: "token" }) },
+      fetch: async () => {
+        if (outcome === "network") throw new Error("Connection lost.");
+        return { ok: true, json: async () => ({ saved: "true" }) };
+      } });
+    await click();
+    assert.equal(button.disabled, false);
+    assert.equal(attributes["aria-pressed"], "false");
+    assert.equal(attributes["aria-busy"], undefined);
+    assert.match(feedback.textContent, /Could not confirm/);
+  }
+});

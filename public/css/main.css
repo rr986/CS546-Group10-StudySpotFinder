@@ -104,7 +104,10 @@ dd { margin: 0; font-weight: bold; }
 #mapped-places li { margin-bottom: 7px; }
 @media(max-width: 750px) { #study-map { height: 320px; } }
 
-/* Shared community features follow the existing form and card styles. */
+[aria-invalid="true"] { border: 2px solid #a32121; }
+button[aria-busy="true"] { cursor: progress; opacity: .7; }
+.community-grid > *, .session-meta dd, .listing-flag { min-width: 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .map-panel { margin-bottom: 2rem; padding: 1.25rem; background: #fff; border: 1px solid #e5e8e4; border-radius: 0; }
 .map-panel #study-map { height: 340px; min-height: 260px; }
 #location-picker { height: 320px; width: 100%; margin: 1rem 0; border: 1px solid #d7dfd9; border-radius: 0; }

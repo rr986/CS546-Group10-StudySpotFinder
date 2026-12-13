@@ -1,7 +1,6 @@
-// Same fetch + JSON approach used in the scheduler's client_side_validation.js.
-// Update the interface only after the database confirms the intended state.
 document.querySelectorAll("[data-favorite]").forEach((button) => {
   button.addEventListener("click", async () => {
+    if (button.disabled) return;
     const saved = button.getAttribute("aria-pressed") === "true";
     const card = button.closest("[data-place-card]");
     const feedback = (card || document).querySelector(
@@ -15,6 +14,7 @@ document.querySelectorAll("[data-favorite]").forEach((button) => {
         `/api/favorites/${button.dataset.favorite}`,
         {
           method: "POST",
+          signal: AbortSignal.timeout(15000),
           credentials: "same-origin",
           headers: {
             "Content-Type": "application/json",
@@ -27,6 +27,7 @@ document.querySelectorAll("[data-favorite]").forEach((button) => {
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.error || "Could not save your change.");
+      if (typeof result.saved !== "boolean") throw new Error("The server returned an invalid saved state.");
       button.setAttribute("aria-pressed", String(result.saved));
       button.classList.toggle("is-saved", result.saved);
       button.setAttribute(
@@ -50,7 +51,8 @@ document.querySelectorAll("[data-favorite]").forEach((button) => {
           favoritesPage.querySelector("[data-empty-state]").hidden = false;
       }
     } catch (error) {
-      feedback.textContent = `${error.message} Your previous saved state is unchanged.`;
+      const message = error.name === "TimeoutError" ? "The request timed out." : error.message;
+      feedback.textContent = `${message} Could not confirm the saved state. Reload before trying again.`;
     } finally {
       button.disabled = false;
       button.removeAttribute("aria-busy");
