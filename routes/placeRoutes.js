@@ -12,6 +12,7 @@ import {
   categories,
   dimensions,
   safeFormValues,
+  validateFilters,
 } from "../helpers.js";
 
 const router = express.Router();
@@ -34,11 +35,11 @@ const placeForm = (values = {}, editId) => ({
 });
 const browse = async (req, res, favoritesOnly = false) => {
   const listing = await places.listPlaces(
-    req.query,
+    validateFilters(req.query, favoritesOnly),
     favoritesOnly ? req.session.user._id : undefined,
   );
-  const saved = req.session.user ? await favoriteIds(req.session.user._id) : [];
-  for (const place of listing.places) place.saved = saved.includes(place._id);
+  const saved = !favoritesOnly && req.session.user ? await favoriteIds(req.session.user._id) : [];
+  for (const place of listing.places) place.saved = favoritesOnly || saved.includes(place._id);
   const makePage = (page) => {
     const query = new URLSearchParams({ ...listing.filters, page });
     return `${favoritesOnly ? "/favorites" : "/"}?${query}`;
@@ -50,7 +51,7 @@ const browse = async (req, res, favoritesOnly = false) => {
     hasMap: !favoritesOnly,
     mappedPlaces: favoritesOnly ? [] : listing.places,
     categoryOptions: categoryOptions(listing.filters.category),
-    sortOptions: ["name", ...dimensions].map((value) => ({
+    sortOptions: [...(favoritesOnly ? ["saved"] : []), "name", ...dimensions].map((value) => ({
       value,
       selected: value === listing.filters.sort,
     })),
@@ -95,7 +96,7 @@ export const renderDetail = async (
   return res.status(status).render("detail", {
     title: place.name,
     place,
-    contributorName: contributor.name,
+    contributorName: contributor.username,
     summary,
     reviews: list,
     ownReview,

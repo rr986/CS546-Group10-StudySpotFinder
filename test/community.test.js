@@ -21,8 +21,8 @@ test("Revised proposal community features", async t => {
   try {
     await db.ensureIndexes();
     const password = "StudySpot!2026";
-    const owner = await people.register("Listing Owner", "owner@example.test", password);
-    const member = await people.register("Class Mate", "mate@example.test", password);
+    const owner = await people.register("Listing Owner", password);
+    const member = await people.register("Class Mate", password);
     const input = { name: "Williams Study Library", address: "1 Castle Point Terrace", city: "Hoboken",
       category: "library", description: "A quiet library used for community integration testing.",
       latitude: 40.74416, longitude: -74.02492 };
@@ -166,11 +166,11 @@ test("Revised proposal community features", async t => {
         return { response, body, status: response.status };
       }
       post(path, data = {}) { return this.get(path, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ _csrf: this.token, ...data }) }); }
-      async login(email) { await this.get("/login"); await this.post("/login", { email, password }); await this.get("/"); }
+      async login(username) { await this.get("/login"); await this.post("/login", { username, password }); await this.get("/"); }
     }
     const ownerClient = new Client(), memberClient = new Client(), guest = new Client();
-    await ownerClient.login(owner.email);
-    await memberClient.login(member.email);
+    await ownerClient.login(owner.username);
+    await memberClient.login(member.username);
     await t.test("browse map has ratings and the place form has a map selector", async () => {
       const browse = await guest.get("/");
       assert.match(browse.body, /id="study-map"/);
@@ -214,7 +214,7 @@ test("Revised proposal community features", async t => {
       assert.equal(detail.status, 200);
       assert.match(detail.body, /Listing Owner/);
       assert.match(detail.body, /Copy session link/);
-      assert.doesNotMatch(detail.body, /owner@example.test/);
+      assert.doesNotMatch(detail.body, /hashedPassword|usernameLower/);
       assert.match((await guest.get(`/places/${place._id}`)).body, new RegExp(`/sessions/${active}`));
     });
     await t.test("HTTP ownership cannot be forged and join/leave/cancel routes enforce state", async () => {

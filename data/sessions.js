@@ -17,11 +17,11 @@ export const getSession = async id => {
   const record = await (await studySessions()).findOne({ _id: checkId(id) });
   if (!record) throw new AppError("That study session could not be found.", 404);
   const ids = [record.organizerId, ...record.attendeeIds];
-  const members = await (await users()).find({ _id: { $in: ids } }, { projection: { name: 1 } }).toArray();
+  const members = await (await users()).find({ _id: { $in: ids } }, { projection: { username: 1 } }).toArray();
   const attendees = record.attendeeIds.map(id => ({ _id: id.toString(),
-    name: members.find(member => member._id.equals(id))?.name || "Former member" }));
+    name: members.find(member => member._id.equals(id))?.username || "Former member" }));
   return { ...serialize(record), attendees,
-    organizerName: members.find(member => member._id.equals(record.organizerId))?.name || "Former member" };
+    organizerName: members.find(member => member._id.equals(record.organizerId))?.username || "Former member" };
 };
 export const listUpcomingSessions = async placeId => {
   await getPlace(placeId);

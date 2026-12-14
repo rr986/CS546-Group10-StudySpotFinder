@@ -155,7 +155,8 @@ export const listMappedPlaces = async () => {
 };
 
 export const listPlaces = async (input = {}, favoriteUserId) => {
-  const filters = validateFilters(input);
+  const filters = validateFilters(input, Boolean(favoriteUserId));
+  const saveOrder = new Map();
   const match = {};
   if (filters.search)
     match.$or = ["name", "city"].map((key) => ({
@@ -164,8 +165,10 @@ export const listPlaces = async (input = {}, favoriteUserId) => {
   if (filters.category) match.category = filters.category;
   if (favoriteUserId) {
     const saved = await (await favorites())
-      .find({ userId: checkId(favoriteUserId) })
+      .find({ userId: checkId(favoriteUserId) }, { projection: { placeId: 1 } })
+      .sort({ createdAt: -1, _id: -1 })
       .toArray();
+    saved.forEach((row, index) => saveOrder.set(row.placeId.toString(), index));
     match._id = { $in: saved.map((record) => record.placeId) };
   }
   let results = await (await places()).find(match).toArray();
@@ -190,6 +193,7 @@ export const listPlaces = async (input = {}, favoriteUserId) => {
     ),
   );
   results.sort((a, b) => {
+    if (filters.sort === "saved") return saveOrder.get(a._id) - saveOrder.get(b._id);
     if (filters.sort !== "name") {
       const difference =
         (b.summary[filters.sort] || 0) - (a.summary[filters.sort] || 0);

@@ -1,11 +1,16 @@
 document.querySelectorAll("[data-favorite]").forEach((button) => {
   button.addEventListener("click", async () => {
     if (button.disabled) return;
-    const saved = button.getAttribute("aria-pressed") === "true";
+    const state = button.getAttribute("aria-pressed");
     const card = button.closest("[data-place-card]");
     const feedback = (card || document).querySelector(
       "[data-favorite-feedback]",
     );
+    if (!/^[a-f0-9]{24}$/i.test(button.dataset.favorite) || !["true", "false"].includes(state)) {
+      feedback.textContent = "Invalid favorite. Reload the page and try again.";
+      return;
+    }
+    const saved = state === "true";
     feedback.textContent = "";
     button.disabled = true;
     button.setAttribute("aria-busy", "true");

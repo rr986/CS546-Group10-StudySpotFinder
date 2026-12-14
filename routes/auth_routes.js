@@ -1,6 +1,6 @@
 import express from "express";
 import { register, login } from "../data/users.js";
-import { checkPassword, AppError, safeFormValues } from "../helpers.js";
+import { AppError, checkUsername, checkPassword, checkLoginPassword, safeFormValues } from "../helpers.js";
 import { authMiddleware, loginRedirectMiddleware } from "../middleware.js";
 
 const router = express.Router();
@@ -22,12 +22,7 @@ router
       if (typeof req.body.password !== "string" || typeof req.body.confirmPassword !== "string" ||
           req.body.password !== req.body.confirmPassword)
         throw new AppError("Passwords do not match.");
-      checkPassword(req.body.password);
-      const user = await register(
-        req.body.name,
-        req.body.email,
-        req.body.password,
-      );
+      const user = await register(checkUsername(req.body.username), checkPassword(req.body.password));
       await establishSession(req, user);
       return res.redirect(303, "/");
     } catch (error) {
@@ -35,7 +30,7 @@ router
       return res.status(error.status).render("register", {
         title: "Join Study Spot",
         error: error.message,
-        values: safeFormValues(req.body, ["name", "email"]),
+        values: safeFormValues(req.body, ["username"]),
       });
     }
   });
@@ -46,7 +41,7 @@ router
   )
   .post(loginRedirectMiddleware, async (req, res, next) => {
     try {
-      const user = await login(req.body.email, req.body.password);
+      const user = await login(checkUsername(req.body.username), checkLoginPassword(req.body.password));
       await establishSession(req, user);
       return res.redirect(303, "/");
     } catch (error) {
@@ -54,7 +49,7 @@ router
       return res.status(error.status).render("login", {
         title: "Welcome back",
         error: error.message,
-        values: safeFormValues(req.body, ["email"]),
+        values: safeFormValues(req.body, ["username"]),
       });
     }
   });

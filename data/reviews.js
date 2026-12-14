@@ -14,12 +14,12 @@ export const listReviews = async (placeId) => {
   const authors = await (await users())
     .find(
       { _id: { $in: records.map((record) => record.userId) } },
-      { projection: { name: 1 } },
+      { projection: { username: 1 } },
     )
     .toArray();
   for (const record of records) {
     record.authorName =
-      authors.find((author) => author._id.equals(record.userId))?.name ||
+      authors.find((author) => author._id.equals(record.userId))?.username ||
       "Former member";
   }
   return records.map(serialize);

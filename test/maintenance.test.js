@@ -67,19 +67,21 @@ test("browser registration rejects padded and oversized passwords without changi
   assert.match(submitForm("/register", { password: oversized, confirmPassword: oversized }).error.textContent, /UTF-8/);
 });
 test("browser sign-in keeps the exact password and session forms reject reversed times", () => {
-  const signin = submitForm("/login", { email: " alice@example.test ", password: "wrong" });
+  const signin = submitForm("/login", { username: " AliceChen ", password: "wrong" });
   assert.equal(signin.prevented, false);
-  assert.equal(signin.fields.email.value, "alice@example.test");
+  assert.equal(submitForm("/login", { username: "Alice", password: " padded " }).prevented, true);
+  assert.equal(submitForm("/login", { username: "Ali\tce", password: "wrong" }).prevented, true);
+  assert.equal(signin.fields.username.value, "AliceChen");
   assert.equal(signin.fields.password.value, "wrong");
   assert.equal(submitForm("/sessions/new", { startsAt: "2027-07-15T11:00", endsAt: "2027-07-15T10:00" }).prevented, true);
 });
 test("failed favorite responses restore controls and do not claim the database is unchanged", async () => {
   const source = readFileSync(new URL("../public/js/favorites.js", import.meta.url), "utf8");
-  for (const outcome of ["network", "malformed"]) {
+  for (const outcome of ["invalid", "network", "malformed"]) {
     let click;
     const feedback = { textContent: "" };
     const attributes = { "aria-pressed": "false" };
-    const button = { disabled: false, dataset: { favorite: "abc", name: "Test place" },
+    const button = { disabled: false, dataset: { favorite: outcome === "invalid" ? "abc" : "a".repeat(24), name: "Test place" },
       addEventListener: (_, handler) => { click = handler; }, closest: () => ({ querySelector: () => feedback }),
       getAttribute: key => attributes[key], setAttribute: (key, value) => { attributes[key] = value; },
       removeAttribute: key => { delete attributes[key]; } };
@@ -93,6 +95,6 @@ test("failed favorite responses restore controls and do not claim the database i
     assert.equal(button.disabled, false);
     assert.equal(attributes["aria-pressed"], "false");
     assert.equal(attributes["aria-busy"], undefined);
-    assert.match(feedback.textContent, /Could not confirm/);
+    assert.match(feedback.textContent, outcome === "invalid" ? /Invalid favorite/ : /Could not confirm/);
   }
 });

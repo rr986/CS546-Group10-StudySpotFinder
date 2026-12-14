@@ -99,11 +99,8 @@ export const seedDemo = async () => {
     throw new Error("Demo places contain duplicate listings.");
   await ensureIndexes();
   const members = [];
-  for (const [name, email] of [
-    ["Alex Morgan", "alex@example.test"],
-    ["Sam Rivera", "sam@example.test"],
-    ["Jordan Lee", "jordan@example.test"],
-  ]) members.push(await register(name, email, password));
+  for (const username of ["Alex Morgan", "Sam Rivera", "Jordan Lee"])
+    members.push(await register(username, password));
   const created = [];
   for (let i = 0; i < samplePlaces.length; i++)
     created.push(
@@ -148,7 +145,7 @@ export const seedDemo = async () => {
   console.log(
     "Seeded 6 Stevens campus spaces, 3 demo accounts, 10 fictional reviews, 2 favorites, 1 demo session, 1 sample crowd report, and 1 listing flag.",
   );
-  console.log("Demo login: alex@example.test / StudySpot!2026");
+  console.log("Demo login: Alex Morgan / StudySpot!2026");
   console.log("Open Samuel C. Williams Library as Alex to see the sample correction note.");
   console.log(
     "Check current access and hours; demo reviews, sessions, and crowd reports are fictional.",

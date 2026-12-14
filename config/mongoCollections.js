@@ -14,7 +14,11 @@ export const crowdReports = getCollectionFn("crowdReports");
 export const listingFlags = getCollectionFn("listingFlags");
 
 export const ensureIndexes = async () => {
-  await (await users()).createIndex({ email: 1 }, { unique: true });
+  const accounts = await users();
+  if (await accounts.findOne({ usernameLower: { $exists: false } }, { projection: { _id: 1 } }))
+    throw new Error("Legacy accounts found. Migrate email accounts to usernames or choose a fresh DB_NAME.");
+  await accounts.createIndex({ usernameLower: 1 }, { unique: true });
+  if (await accounts.indexExists("email_1")) await accounts.dropIndex("email_1");
   await (await places()).createIndex({ listingKey: 1 }, { unique: true });
   await (
     await reviews()
