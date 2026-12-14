@@ -46,7 +46,7 @@
       <span class="eyebrow">THE STUDY EXPERIENCE</span>
       <h2>How does it stack up?</h2>
       {{#if summary.count}}
-      <p>Based on {{summary.count}} student review(s)</p>
+      <p>Based on {{summary.count}} student review{{plural summary.count}}</p>
       <dl class="summary-ratings">
         <div>
           <dt> Quietness</dt>
@@ -88,7 +88,7 @@
         <span class="eyebrow">FROM THE COMMUNITY</span>
         <h2>What students are saying</h2>
       </div>
-      <span>{{summary.count}} review(s)</span>
+      <span>{{summary.count}} review{{plural summary.count}}</span>
     </div>
     <div class="reviews-layout">
       <div>
