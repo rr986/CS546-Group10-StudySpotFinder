@@ -99,11 +99,13 @@ export const validateFilters = (input) => {
   const category =
     input.category === undefined
       ? ""
-      : checkString(input.category, "Category", 0, 20);
+      : checkString(input.category, "Category", 0, 20).toLowerCase();
   if (category && !categories.includes(category))
     throw new AppError("Unknown category filter.");
   const sort =
-    input.sort === undefined ? "name" : checkString(input.sort, "Sort", 1, 20);
+    input.sort === undefined
+      ? "name"
+      : checkString(input.sort, "Sort", 1, 20).toLowerCase();
   if (!["name", ...dimensions].includes(sort))
     throw new AppError("Unknown sort option.");
   const filters = { search, category, sort };

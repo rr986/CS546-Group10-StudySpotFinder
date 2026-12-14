@@ -271,6 +271,24 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
       },
     );
     await t.test(
+      "summaries round to one decimal so filters and sorting match the screen",
+      async () => {
+        const scores = (wifi) => ({ quietness: 3, wifi, outlets: 3, seating: 3 });
+        const third = places.summarizeReviews([scores(4), scores(4), scores(5)]);
+        assert.equal(third.wifi, 4.3);
+        assert.equal(third.count, 3);
+        const quarter = places.summarizeReviews([
+          scores(4), scores(4), scores(4), scores(5),
+        ]);
+        assert.equal(quarter.wifi, 4.3);
+        assert.equal(places.summarizeReviews([]).wifi, null);
+        assert.equal(
+          (await places.listPlaces({ search: "test city", category: "LIBRARY", sort: "WIFI" })).filters.sort,
+          "wifi",
+        );
+      },
+    );
+    await t.test(
       "only contributors can edit listings and only authors can edit/delete reviews",
       async () => {
         await assert.rejects(

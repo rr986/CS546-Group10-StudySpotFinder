@@ -131,7 +131,7 @@ export const summarizeReviews = (records) => {
   for (const dimension of dimensions) {
     let total = 0;
     for (const review of records) total += review[dimension];
-    summary[dimension] = total / records.length;
+    summary[dimension] = Math.round((total / records.length) * 10) / 10;
   }
   return summary;
 };
