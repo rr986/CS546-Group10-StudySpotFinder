@@ -111,9 +111,9 @@ export const validateFilters = (input, favoritesOnly = false) => {
   const defaultSort = favoritesOnly ? "saved" : "name";
   const sort =
     input.sort === undefined
-      ? "name"
+      ? defaultSort
       : checkString(input.sort, "Sort", 1, 20).toLowerCase();
-  if (!["name", ...dimensions].includes(sort))
+  if (!["name", ...dimensions, ...(favoritesOnly ? ["saved"] : [])].includes(sort))
     throw new AppError("Unknown sort option.");
   const filters = { search, category, sort };
   for (const dimension of dimensions) {
