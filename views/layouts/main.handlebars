@@ -30,7 +30,7 @@
         <a class="brand" href="/">Study Spot Finder</a>
         <div class="nav-links">
           <a
-            class="nav-link {{#unless isFavoritesPage}}active{{/unless}}"
+            class="nav-link {{#unless isFavoritesPage}}{{#unless isMyListingsPage}}active{{/unless}}{{/unless}}"
             href="/"
             >Explore</a
           >
@@ -39,7 +39,9 @@
             class="nav-link {{#if isFavoritesPage}}active{{/if}}"
             href="/favorites"
             >Saved spots</a
-          >{{/if}}
+          >
+          <a class="nav-link {{#if isMyListingsPage}}active{{/if}}" href="/my-listings"{{#if isMyListingsPage}} aria-current="page"{{/if}}>My listings</a>
+          {{/if}}
         </div>
         <div class="nav-actions">
           {{#if currentUser}}

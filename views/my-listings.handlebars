@@ -1,0 +1,55 @@
+<div class="container my-listings">
+  <h1>My listings</h1>
+  {{#if total}}
+  <p>Review corrections for spots you added. Only you can see these notes.</p>
+  <nav class="listing-views" aria-label="Filter my listings">
+    <a href="/my-listings"{{#if showAll}} aria-current="page"{{/if}}>All listings ({{total}})</a>
+    <a href="/my-listings?view=open"{{#if showOpen}} aria-current="page"{{/if}}>Open notes ({{openCount}})</a>
+    <a href="/my-listings?view=resolved"{{#if history}} aria-current="page"{{/if}}>Resolved notes ({{resolvedCount}})</a>
+  </nav>
+  {{#if notice}}<p role="status" class="listing-notice">{{notice}}</p>{{/if}}
+  {{#if error}}<p role="alert" class="error-banner">{{error}}</p>{{/if}}
+  {{#each listings}}
+  <article class="my-spot">
+    <div class="my-spot-heading">
+      <div>
+        <h2><a href="/places/{{_id}}">{{name}}</a></h2>
+        <p>{{address}}, {{city}}</p>
+      </div>
+      <a class="button" href="/places/{{_id}}/edit">Edit listing<span class="sr-only"> for {{name}}</span></a>
+    </div>
+    {{#if notes.length}}
+    <h3>{{notes.length}} {{#if @root.history}}resolved{{else}}open{{/if}} note{{plural notes.length}}</h3>
+    <ul class="my-notes">
+      {{#each notes}}
+      <li>
+        <p>{{note}}</p>
+        {{#if reportedListing}}
+        <p class="context-note">When reported: {{reportedListing.name}}, {{reportedListing.address}}, {{reportedListing.city}}</p>
+        {{/if}}
+        <div class="note-actions">
+          <span class="context-note">Reported {{dateTime createdAt}} Eastern{{#if resolvedAt}}. Resolved {{dateTime resolvedAt}} Eastern{{/if}}.</span>
+          <form method="POST" action="/my-listings/{{_id}}/{{#if @root.history}}reopen{{else}}resolve{{/if}}?view={{@root.view}}">
+            <input type="hidden" name="_csrf" value="{{@root.csrfToken}}">
+            <button class="text-button" type="submit">{{#if @root.history}}Reopen note{{else}}Mark resolved{{/if}}</button>
+          </form>
+        </div>
+      </li>
+      {{/each}}
+    </ul>
+    {{else}}
+    <p class="context-note">No open correction notes.</p>
+    {{/if}}
+  </article>
+  {{else}}
+  {{#if history}}
+  <p class="empty-state">No resolved notes yet. When you mark a note resolved, you can reopen it here.</p>
+  {{else}}
+  <p class="empty-state">No open notes. <a href="/my-listings">View all your listings</a>.</p>
+  {{/if}}
+  {{/each}}
+  {{else}}
+  <p>You haven't added any study spots yet.</p>
+  <a class="button" href="/places/new">Add your first spot</a>
+  {{/if}}
+</div>
