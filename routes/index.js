@@ -4,6 +4,7 @@ import reviewRoutes from "./reviewRoutes.js";
 import favoriteRoutes from "./favoriteRoutes.js";
 import sessionRoutes from "./sessionRoutes.js";
 import communityRoutes from "./communityRoutes.js";
+import myListings from "./myListings.js";
 
 const constructorMethod = (app) => {
   app.use("/", authRoutes);
@@ -12,6 +13,7 @@ const constructorMethod = (app) => {
   app.use("/", favoriteRoutes);
   app.use("/", sessionRoutes);
   app.use("/", communityRoutes);
+  app.use("/my-listings", myListings);
   app.use((req, res) => {
     if (req.path.startsWith("/api/"))
       return res.status(404).json({ error: "We could not find that endpoint." });

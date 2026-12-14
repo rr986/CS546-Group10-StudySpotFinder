@@ -309,6 +309,75 @@ test("Revised proposal community features", async t => {
       assert.equal((await guest.post(`/places/${place._id}/crowd-reports`, { level: "some" })).status, 302);
       assert.equal((await memberClient.post(`/places/${place._id}/flags`, { note: "Real note", _csrf: "bad" })).status, 403);
     });
+
+    const contributor = await people.register("Campus Guide", password);
+    const guide = new Client();
+    await guide.login(contributor.username);
+    const page = "/my-listings";
+    await t.test("My listings requires login and handles a contributor with no places", async () => {
+      assert.equal((await guest.get(page)).status, 302);
+      assert.doesNotMatch((await guest.get("/")).body, /href="\/my-listings"/);
+      const empty = await guide.get(page);
+      assert.equal(empty.status, 200);
+      assert.match(empty.body, /Add your first spot/);
+      assert.equal((await guide.get(page + "?view=unknown")).status, 400);
+      assert.equal((await guide.get(page + "?view=open&view=resolved")).status, 400);
+    });
+
+    const westHall = { ...input, name: "West Hall", latitude: 40.61 };
+    const hall = await places.createPlace(contributor._id, westHall);
+    await places.createPlace(contributor._id, { ...input, name: "Art Annex", latitude: 40.62 });
+    const correction = await flags.createListingFlag(hall._id, member._id, "Use the <west> entrance.");
+    const path = page + "/" + correction._id;
+    await t.test("My listings puts corrections first and keeps each contributor's notes private", async () => {
+      await places.updatePlace(hall._id, contributor._id, { ...westHall, address: "15 Front Street" });
+      const all = await guide.get(page);
+      assert.match(all.body, /All listings \(2\)/);
+      assert.match(all.body, /Open notes \(1\)/);
+      assert.match(all.body, /West Hall[\s\S]*Use the &lt;west&gt; entrance[\s\S]*Art Annex/);
+      assert.match(all.body, /15 Front Street/);
+      assert.match(all.body, /When reported: West Hall, 1 Castle Point Terrace/);
+      assert.ok(all.body.includes(`href="/places/${hall._id}/edit"`));
+      assert.doesNotMatch(all.body, /<west>|Class Mate|Williams Study Library/);
+      assert.doesNotMatch((await guide.get(page + "?view=open")).body, /Art Annex/);
+      const other = await memberClient.get(page + "?ownerId=" + contributor._id);
+      assert.doesNotMatch(other.body, /West Hall|&lt;west&gt;/);
+      assert.equal((await memberClient.post(path + "/resolve", { ownerId: contributor._id })).status, 403);
+      assert.equal((await guide.post(path + "/resolve", { _csrf: "bad" })).status, 403);
+      assert.equal((await guide.post(path + "/resolve?view=other")).status, 400);
+      assert.equal((await guide.post(page + "/invalid/reopen")).status, 400);
+      assert.equal((await guide.post(page + "/" + missing + "/reopen")).status, 404);
+    });
+    await t.test("only the contributor can resolve and reopen a note across both pages", async () => {
+      const moved = await guide.post(path + "/resolve?view=open");
+      assert.equal(moved.status, 303);
+      assert.equal(moved.response.headers.get("location"), page + "?view=open");
+      assert.doesNotMatch((await guide.get(page + "?view=open")).body, /&lt;west&gt;/);
+      const history = await guide.get(page + "?view=resolved");
+      assert.match(history.body, /Resolved notes \(1\)/);
+      assert.match(history.body, /Use the &lt;west&gt; entrance/);
+      assert.doesNotMatch(history.body, /Art Annex/);
+      assert.doesNotMatch((await memberClient.get(page + "?view=resolved")).body, /&lt;west&gt;/);
+      assert.equal((await memberClient.post(path + "/reopen", { ownerId: contributor._id })).status, 403);
+      assert.equal((await guide.post(path + "/reopen", { _csrf: "bad" })).status, 403);
+      assert.equal((await guide.post(path + "/reopen?view=resolved")).status, 303);
+      assert.equal((await guide.post(path + "/reopen")).status, 409);
+      assert.match((await guide.get("/places/" + hall._id)).body, /Use the &lt;west&gt; entrance/);
+      const [reopened] = await flags.listListingFlags(hall._id, contributor._id);
+      assert.equal(reopened._id, correction._id);
+      assert.equal(reopened.resolvedAt, undefined);
+      assert.deepEqual(reopened.reportedListing, correction.reportedListing);
+    });
+    await t.test("reopening cannot duplicate a replacement note", async () => {
+      await flags.resolveListingFlag(correction._id, contributor._id);
+      const newer = await flags.createListingFlag(hall._id, member._id, correction.note);
+      const conflict = await guide.post(path + "/reopen?view=resolved");
+      assert.equal(conflict.status, 409);
+      assert.match(conflict.body, /identical note/);
+      const open = await flags.listListingFlags(hall._id, contributor._id);
+      assert.deepEqual(open.map(note => note._id), [newer._id]);
+      assert.match((await guide.get(page + "?view=resolved")).body, /Resolved notes \(1\)/);
+    });
   } finally {
     if (server) await new Promise(resolve => server.close(resolve));
     await connection.closeConnection();

@@ -127,3 +127,19 @@ button[aria-busy="true"] { cursor: progress; opacity: .7; }
 .session-meta dd { margin: .25rem 0; }
 [hidden] { display: none !important; }
 @media (max-width: 720px) { .community-grid { grid-template-columns: 1fr; } }
+
+.my-listings { max-width: 860px; padding-top: 24px; padding-bottom: 36px; overflow-wrap: anywhere; }
+.my-listings h1, .my-listings h2 { margin: 0; }
+.listing-views { display: flex; flex-wrap: wrap; gap: 6px 22px; border-bottom: 1px solid #bbb; }
+.listing-views a { padding: 8px 0; }
+.listing-views [aria-current] { color: #222; font-weight: bold; text-decoration: none; border-bottom: 3px solid #0645ad; }
+.listing-notice { background: #edf6ed; padding: 10px 14px; }
+.my-spot { border: 1px solid #bbb; padding: 18px; margin-top: 20px; }
+.my-spot-heading, .note-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.my-spot-heading p, .my-notes p { margin: 4px 0; }
+.my-spot h3 { margin: 18px 0 8px; font-size: 16px; }
+.my-spot > p { margin-bottom: 0; }
+.my-notes { list-style: none; padding: 0; margin: 0; }
+.my-notes li { padding: 10px 14px; background: #f6f8fb; border-left: 3px solid #5175a6; }
+.my-notes li + li { margin-top: 12px; }
+.note-actions { margin-top: 10px; }
