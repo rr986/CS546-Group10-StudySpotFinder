@@ -46,8 +46,8 @@
           <a class="button button-small button-outline" href="/places/new"
             > Add a spot</a
           >
-          <span class="avatar" title="{{currentUser.name}}"
-            >{{initial currentUser.name}}</span
+          <span class="avatar" title="{{currentUser.username}}"
+            >{{initial currentUser.username}}</span
           >
           <form method="POST" action="/logout">
             <input type="hidden" name="_csrf" value="{{csrfToken}}" /><button

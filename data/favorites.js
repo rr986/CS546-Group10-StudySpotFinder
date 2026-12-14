@@ -6,6 +6,7 @@ import { getUserById } from "./users.js";
 export const favoriteIds = async (userId) => {
   const rows = await (await favorites())
     .find({ userId: checkId(userId) }, { projection: { placeId: 1 } })
+    .sort({ createdAt: -1, _id: -1 })
     .toArray();
   return rows.map((row) => row.placeId.toString());
 };

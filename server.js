@@ -14,6 +14,7 @@ const labels = {
   outlets: "Outlets",
   seating: "Seating",
   name: "Name A–Z",
+  saved: "Recently saved",
   library: "Library",
   cafe: "Café",
   campus: "Campus space",

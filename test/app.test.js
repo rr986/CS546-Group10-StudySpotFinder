@@ -40,7 +40,7 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
         assert.equal((await places.listMappedPlaces()).length, 6);
         assert.equal(await (await collections.reviews()).countDocuments(), 10);
         const library = await (await collections.places()).findOne({ name: "Samuel C. Williams Library" });
-        const sam = await (await collections.users()).findOne({ email: "sam@example.test" });
+        const sam = await (await collections.users()).findOne({ usernameLower: "sam rivera" });
         const flags = await collections.listingFlags();
         const flag = await flags.findOne({ placeId: library._id, userId: sam._id, status: "open" });
         assert.ok(flag, "Sam's correction note should be open on the library listing");
@@ -60,12 +60,10 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
     const password = "ValidPassword!2026";
     const alice = await people.register(
       "  Alice Chen  ",
-      " ALICE@example.test ",
       password,
     );
     const bob = await people.register(
       "Bob Singh",
-      "bob@example.test",
       password,
     );
     const missing = new ObjectId().toString();
@@ -82,35 +80,39 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
     let firstReview;
     let secondReview;
     await t.test(
-      "accounts normalize email, protect hashes, and reject duplicate/invalid inputs",
+      "accounts preserve username casing, protect hashes, and reject duplicate/invalid inputs",
       async () => {
-        assert.equal(alice.name, "Alice Chen");
-        assert.equal(alice.email, "alice@example.test");
-        assert.equal(alice.passwordHash, undefined);
+        assert.deepEqual(alice, { _id: alice._id, username: "Alice Chen" });
+        const record = await (await collections.users()).findOne({ _id: new ObjectId(alice._id) });
+        assert.deepEqual(Object.keys(record).sort(),
+          ["_id", "createdAt", "hashedPassword", "username", "usernameLower"]);
+        assert.equal(record.usernameLower, "alice chen");
+        assert.ok(record.createdAt instanceof Date);
+        assert.match(record.hashedPassword, /^\$2[ab]\$/);
         assert.equal(
-          (await people.login(" ALICE@example.test ", password))._id,
+          (await people.login(" ALICE cHeN ", password))._id,
           alice._id,
         );
         assert.equal(
-          (await people.getUserById(alice._id)).passwordHash,
+          (await people.getUserById(alice._id)).hashedPassword,
           undefined,
         );
         await assert.rejects(
-          people.register("Other User", "Alice@example.test", password),
+          people.register("alice CHEN", password),
           /already exists/,
         );
         await assert.rejects(
-          people.register("Other User", "invalid", password),
+          people.register("  ", password),
         );
         await assert.rejects(
-          people.register("Other User", "other@example.test", "short"),
+          people.register("Other User", "short"),
         );
         await assert.rejects(
-          people.login("alice@example.test", "WrongPassword!2026"),
+          people.login("alice chen", "WrongPassword!2026"),
           /incorrect/,
         );
         await assert.rejects(
-          people.register("Other User", "other@example.test", "a".repeat(72)),
+          people.register("Other User", "a".repeat(72)),
           /uppercase/,
         );
       },
@@ -362,6 +364,21 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
         assert.equal((await favorites.favoriteIds(alice._id)).length, 1);
         assert.equal((await favorites.favoriteIds(bob._id)).length, 0);
         assert.equal((await places.listPlaces({}, alice._id)).total, 1);
+        const other = (await places.listPlaces({ search: "Z Quiet Spot" })).places[0];
+        await favorites.setFavorite(alice._id, other._id, true);
+        await favorites.setFavorite(alice._id, place._id, true);
+        const rows = await (await collections.favorites()).find({ userId: new ObjectId(alice._id) }).toArray();
+        assert.equal(rows.length, 2);
+        for (const row of rows) {
+          assert.deepEqual(Object.keys(row).sort(), ["_id", "createdAt", "placeId", "userId"]);
+          assert.ok(row._id instanceof ObjectId && row.userId instanceof ObjectId);
+          assert.ok(row.placeId instanceof ObjectId && row.createdAt instanceof Date);
+        }
+        const ordered = await places.listPlaces({}, alice._id);
+        assert.deepEqual(ordered.places.map(p => p._id), [other._id, place._id]);
+        const byName = await places.listPlaces({ sort: "name" }, alice._id);
+        assert.deepEqual(byName.places.map(p => p._id), [place._id, other._id]);
+        await favorites.setFavorite(alice._id, other._id, false);
         await assert.rejects(
           favorites.setFavorite(alice._id, place._id, "true"),
         );
@@ -423,7 +440,7 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
         const detail = await guest.request(`/places/${place._id}`);
         assert.equal(detail.status, 200);
         assert.match(detail.body, /Added by Alice Chen on /);
-        assert.ok(!detail.body.includes(alice.email));
+        assert.doesNotMatch(detail.body, /hashedPassword|usernameLower|\$2b\$/);
         assert.equal((await guest.request("/favorites")).status, 302);
         assert.equal((await guest.request("/places/new")).status, 302);
         assert.equal(
@@ -447,8 +464,8 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
       assert.equal(oversized.status, 413);
       assert.deepEqual(JSON.parse(oversized.body), { error: "The request is too large." });
       for (const guess of ["wrong", " ValidPassword!2026", "ValidPassword!2026 "])
-        await assert.rejects(people.login(alice.email, guess), error => error.status === 401 && /incorrect/.test(error.message));
-      await assert.rejects(people.login("missing@example.test", password), /incorrect/);
+        await assert.rejects(people.login(alice.username, guess), error => error.status === 401 && /incorrect/.test(error.message));
+      await assert.rejects(people.login("MissingUser", password), /incorrect/);
     });
     await t.test(
       "invalid and Unicode CSRF tokens fail safely before any mutation",
@@ -467,7 +484,7 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
           (
             await guest.post("/login", {
               _csrf: "é".repeat(64),
-              email: alice.email,
+              username: alice.username,
               password,
             })
           ).status,
@@ -482,7 +499,7 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
         assert.equal(
           (
             await client.post("/login", {
-              email: alice.email,
+              username: alice.username,
               password: "WrongPassword!2026",
             })
           ).status,
@@ -490,7 +507,7 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
         );
         const oldCookie = client.cookie;
         assert.equal(
-          (await client.post("/login", { email: alice.email, password }))
+          (await client.post("/login", { username: alice.username, password }))
             .status,
           303,
         );
@@ -519,7 +536,7 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
         assert.equal((await client.post("/logout", {})).status, 303);
         assert.equal((await client.request("/favorites")).status, 302);
         await client.request("/login");
-        await client.post("/login", { email: alice.email, password });
+        await client.post("/login", { username: alice.username, password });
         assert.match((await client.request("/favorites")).body, /A Quiet Spot/);
       },
     );
@@ -614,8 +631,7 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
       async () => {
         await guest.request("/register");
         const fields = {
-          name: "New Student",
-          email: "new@example.test",
+          username: "New Student",
           password,
           confirmPassword: password,
         };

@@ -45,11 +45,17 @@ export const checkNumber = (value, name, min, max, integer = true) => {
   }
   return value;
 };
-export const checkEmail = (value) => {
-  value = checkString(value, "Email", 5, 254).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
-    throw new AppError("Enter a valid email address.");
-  return value;
+export const checkUsername = (value) => {
+  const username = checkString(value, "Username", 2, 50);
+  if (/[\r\n\t]/.test(username))
+    throw new AppError("Username must be a single line without tabs.");
+  return username;
+};
+export const checkLoginPassword = (password) => {
+  if (typeof password !== "string" || !password || /\s/.test(password) ||
+      Buffer.byteLength(password, "utf8") > 72)
+    throw new AppError("Username or password is incorrect.", 401);
+  return password;
 };
 export const checkPassword = (value) => {
   if (typeof value !== "string" || value.length < 10 || value.length > 72)
@@ -91,7 +97,7 @@ export const validateReview = (input) => {
     clean[dimension] = checkNumber(input[dimension], dimension, 1, 5);
   return clean;
 };
-export const validateFilters = (input) => {
+export const validateFilters = (input, favoritesOnly = false) => {
   const search =
     input.search === undefined
       ? ""
@@ -102,11 +108,12 @@ export const validateFilters = (input) => {
       : checkString(input.category, "Category", 0, 20).toLowerCase();
   if (category && !categories.includes(category))
     throw new AppError("Unknown category filter.");
+  const defaultSort = favoritesOnly ? "saved" : "name";
   const sort =
     input.sort === undefined
-      ? "name"
+      ? defaultSort
       : checkString(input.sort, "Sort", 1, 20).toLowerCase();
-  if (!["name", ...dimensions].includes(sort))
+  if (!["name", ...dimensions, ...(favoritesOnly ? ["saved"] : [])].includes(sort))
     throw new AppError("Unknown sort option.");
   const filters = { search, category, sort };
   for (const dimension of dimensions) {

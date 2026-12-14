@@ -47,12 +47,14 @@
     <aside class="filter-panel">
       <form
         method="GET"
+        data-validate
         action="{{#if favoritesOnly}}/favorites{{else}}/{{/if}}"
       >
         <div class="filter-title">
           <h3>Find your fit</h3>
           <a href="{{#if favoritesOnly}}/favorites{{else}}/{{/if}}">Reset</a>
         </div>
+        <p class="error-banner client-error" role="alert" hidden></p>
         <label for="search">Search</label>
         <div class="search-input">
           <input

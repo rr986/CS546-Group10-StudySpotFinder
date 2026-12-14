@@ -23,6 +23,14 @@ document.querySelectorAll("form[data-validate]").forEach((form) => {
         invalid(field, `${label} must contain at most ${field.maxLength} characters.`);
       else if (field.value && !field.checkValidity()) invalid(field, `${label}: ${field.validationMessage}`);
     }
+    const username = form.elements.username;
+    if (username && /[\x00-\x1f\x7f]/.test(username.value))
+      invalid(username, "Username cannot contain control characters.");
+    if (!registering && username && form.elements.password) {
+      const password = form.elements.password;
+      if (/\s/.test(password.value) || new TextEncoder().encode(password.value).length > 72)
+        invalid(password, "Password cannot contain whitespace or exceed 72 UTF-8 bytes.");
+    }
     if (form.elements.confirmPassword && form.elements.password.value !== form.elements.confirmPassword.value)
       invalid(form.elements.confirmPassword, "Passwords do not match.");
     if (registering && form.elements.password) {

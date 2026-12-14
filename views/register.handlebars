@@ -14,25 +14,10 @@
     <form method="POST" action="/register" data-validate>
       <input type="hidden" name="_csrf" value="{{csrfToken}}" />
       <p class="error-banner client-error" role="alert" hidden></p>
-      <label for="name">Display name</label
-      ><input type="text"
-        id="name"
-        name="name"
-        value="{{values.name}}"
-        required
-        minlength="2"
-        maxlength="50"
-        autocomplete="name"
-      /><label for="email">Email address</label
-      ><input
-        id="email"
-        name="email"
-        type="email"
-        value="{{values.email}}"
-        required
-        maxlength="254"
-        autocomplete="email"
-      /><label for="password">Password</label
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" value="{{values.username}}"
+        required minlength="2" maxlength="50" autocomplete="username" />
+      <label for="password">Password</label
       ><input
         id="password"
         name="password"
