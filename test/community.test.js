@@ -171,6 +171,18 @@ test("Revised proposal community features", async t => {
     const ownerClient = new Client(), memberClient = new Client(), guest = new Client();
     await ownerClient.login(owner.username);
     await memberClient.login(member.username);
+    await t.test("only the contributor gets form errors when editing a listing", async () => {
+      const path = `/places/${place._id}/edit`;
+      const before = await places.getPlace(place._id);
+      const invalid = { ...input, name: " " };
+      assert.equal((await memberClient.post(path, invalid)).status, 403);
+      assert.equal((await memberClient.post(path, { ...input, ownerId: member._id })).status, 403);
+      assert.equal((await ownerClient.post(`/places/${missing}/edit`, invalid)).status, 404);
+      const form = await ownerClient.post(path, invalid);
+      assert.equal(form.status, 400);
+      assert.match(form.body, /Place name must/);
+      assert.deepEqual(await places.getPlace(place._id), before);
+    });
     await t.test("browse map has ratings and the place form has a map selector", async () => {
       const browse = await guest.get("/");
       assert.match(browse.body, /id="study-map"/);
@@ -230,6 +242,41 @@ test("Revised proposal community features", async t => {
       assert.match((await guest.get(`/sessions/${active}`)).body, /This session was canceled/);
       assert.doesNotMatch((await guest.get(`/places/${place._id}`)).body, new RegExp(`/sessions/${active}`));
       assert.equal((await guest.get(`/sessions/${missing}`)).status, 404);
+    });
+    await t.test("a correction keeps the original listing details private after an edit", async () => {
+      const original = { ...input, name: "River Study Hall", address: "18 Main & First", latitude: 40.71 };
+      const hall = await places.createPlace(owner._id, original);
+      const path = `/places/${hall._id}`;
+      const note = "The entrance is at number 20.";
+      const sent = await memberClient.post(path + "/flags", { note, address: "Wrong address" });
+      assert.equal(sent.status, 303);
+      const edited = await ownerClient.post(path + "/edit", { ...original, address: "20 Main Street" });
+      assert.equal(edited.status, 303);
+      const page = await ownerClient.get(path);
+      assert.match(page.body, /20 Main Street/);
+      assert.match(page.body, /When reported: River Study Hall, 18 Main &amp; First, Hoboken/);
+      for (const client of [guest, memberClient]) {
+        const other = await client.get(path);
+        assert.equal(other.status, 200);
+        assert.doesNotMatch(other.body, /18 Main|The entrance is at number 20/);
+      }
+    });
+    await t.test("an identical correction is only saved once per user while open", async () => {
+      const note = "Please update the entrance.";
+      const send = () => flags.createListingFlag(place._id, member._id, note);
+      const attempts = await Promise.allSettled([send(), send()]);
+      assert.equal(attempts.filter(result => result.status === "fulfilled").length, 1);
+      assert.equal(attempts.find(result => result.status === "rejected").reason.status, 409);
+      const path = `/places/${place._id}/flags`;
+      const duplicate = await memberClient.post(path, { note: ` ${note} ` });
+      assert.equal(duplicate.status, 409);
+      assert.match(duplicate.body, /already sent this correction note/);
+      const open = await flags.listListingFlags(place._id, owner._id);
+      const matching = open.filter(flag => flag.note === note);
+      assert.equal(matching.length, 1);
+      assert.equal((await ownerClient.post(path, { note })).status, 303);
+      await flags.resolveListingFlag(matching[0]._id, owner._id);
+      assert.equal((await memberClient.post(path, { note })).status, 303);
     });
     await t.test("an invalid correction note stays in the form and is not saved", async () => {
       const collection = await db.listingFlags();

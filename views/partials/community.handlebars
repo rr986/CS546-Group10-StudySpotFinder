@@ -61,7 +61,11 @@
     <p><a href="/places/{{place._id}}/edit">Edit the listing</a>, then mark handled notes resolved.</p>
     {{#each flags}}
     <article class="listing-flag">
-      <p>{{note}}</p><p class="context-note">Reported {{dateTime createdAt}} Eastern</p>
+      <p>{{note}}</p>
+      {{#if reportedListing}}
+      <p class="context-note">When reported: {{reportedListing.name}}, {{reportedListing.address}}, {{reportedListing.city}}</p>
+      {{/if}}
+      <p class="context-note">Reported {{dateTime createdAt}} Eastern</p>
       <form method="POST" action="/flags/{{_id}}/resolve">
         <input type="hidden" name="_csrf" value="{{@root.csrfToken}}" />
         <button class="text-button" type="submit">Mark resolved</button>

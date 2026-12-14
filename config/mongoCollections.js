@@ -31,4 +31,9 @@ export const ensureIndexes = async () => {
   await (await studySessions()).createIndex({ placeId: 1, status: 1, startsAt: 1 });
   await (await crowdReports()).createIndex({ placeId: 1, createdAt: -1, _id: -1 });
   await (await listingFlags()).createIndex({ placeId: 1, status: 1, createdAt: -1 });
+  // Older notes may already have duplicates. Keep them when the app starts.
+  await (await listingFlags()).createIndex(
+    { placeId: 1, userId: 1, note: 1 },
+    { unique: true, partialFilterExpression: { status: "open", reportedListing: { $exists: true } } },
+  );
 };

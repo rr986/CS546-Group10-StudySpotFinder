@@ -15,7 +15,7 @@ for (const [action, method, field, success] of [
     } catch (error) {
       if (!error.status || error.status === 404) return next(error);
       try {
-        if (action === "flags" && error.status === 400) {
+        if (action === "flags" && (error.status === 400 || error.status === 409)) {
           res.locals.flagError = error.message;
           res.locals.flagNote = typeof req.body.note === "string" ? req.body.note : "";
           return await renderDetail(req, res, req.params.id, null, null, error.status);
