@@ -92,11 +92,11 @@ export const getPlace = async (id) => {
   return serialize(place);
 };
 export const updatePlace = async (id, ownerId, input) => {
-  const clean = validatePlace(input);
   const place = await getPlace(id);
   const owner = checkId(ownerId);
   if (place.ownerId !== owner.toString())
     throw new AppError("You can only edit places you contributed.", 403);
+  const clean = validatePlace(input);
   await rejectLikelyDuplicate(clean, id);
   try {
     const updated = await (

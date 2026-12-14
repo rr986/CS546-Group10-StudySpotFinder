@@ -5,12 +5,25 @@ import { getUserById } from "./users.js";
 
 export const createListingFlag = async (placeId, userId, note) => {
   note = checkString(note, "Correction note", 5, 500);
-  await getPlace(placeId);
+  const place = await getPlace(placeId);
   await getUserById(userId);
-  const record = { placeId: checkId(placeId), userId: checkId(userId), note,
-    status: "open", createdAt: new Date() };
-  record._id = (await (await listingFlags()).insertOne(record)).insertedId;
-  return serialize(record);
+  const openNote = { placeId: checkId(placeId), userId: checkId(userId), note, status: "open" };
+  const reportedListing = { name: place.name, address: place.address, city: place.city };
+  const createdAt = new Date();
+  const duplicate = new AppError("You already sent this correction note. It is still open.", 409);
+  const collection = await listingFlags();
+  try {
+    const result = await collection.updateOne(
+      openNote,
+      { $setOnInsert: { reportedListing, createdAt } },
+      { upsert: true },
+    );
+    if (!result.upsertedId) throw duplicate;
+    return serialize({ _id: result.upsertedId, ...openNote, reportedListing, createdAt });
+  } catch (error) {
+    if (error.code === 11000) throw duplicate;
+    throw error;
+  }
 };
 export const listListingFlags = async (placeId, ownerId) => {
   const place = await getPlace(placeId);
