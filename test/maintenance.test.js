@@ -78,20 +78,25 @@ test("browser sign-in keeps the exact password and session forms reject reversed
 test("failed favorite responses restore controls and do not claim the database is unchanged", async () => {
   const source = readFileSync(new URL("../public/js/favorites.js", import.meta.url), "utf8");
   for (const outcome of ["invalid", "network", "malformed"]) {
-    let click;
+    let submit;
+    let prevented = false;
     const feedback = { textContent: "" };
     const attributes = { "aria-pressed": "false" };
-    const button = { disabled: false, dataset: { favorite: outcome === "invalid" ? "abc" : "a".repeat(24), name: "Test place" },
-      addEventListener: (_, handler) => { click = handler; }, closest: () => ({ querySelector: () => feedback }),
+    const button = { disabled: true, value: "true", dataset: { favorite: outcome === "invalid" ? "abc" : "a".repeat(24), name: "Test place" },
+      closest: () => ({ querySelector: () => feedback }),
       getAttribute: key => attributes[key], setAttribute: (key, value) => { attributes[key] = value; },
       removeAttribute: key => { delete attributes[key]; } };
+    const form = { elements: { saved: button }, action: "/api/favorites/" + button.dataset.favorite,
+      addEventListener: (event, handler) => { if (event === "submit") submit = handler; } };
     runInNewContext(source, { AbortSignal,
-      document: { querySelectorAll: () => [button], querySelector: () => ({ content: "token" }) },
+      document: { querySelectorAll: () => [form], querySelector: () => ({ content: "token" }) },
       fetch: async () => {
         if (outcome === "network") throw new Error("Connection lost.");
         return { ok: true, json: async () => ({ saved: "true" }) };
       } });
-    await click();
+    await submit({ preventDefault() { prevented = true; } });
+    assert.equal(prevented, true);
+    assert.equal(button.value, "true");
     assert.equal(button.disabled, false);
     assert.equal(attributes["aria-pressed"], "false");
     assert.equal(attributes["aria-busy"], undefined);

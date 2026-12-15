@@ -3,18 +3,15 @@
     
     <span class="category-badge">{{label category}}</span>
     {{#if @root.currentUser}}
-    <button
-      type="button"
-      class="favorite-button {{#if saved}}is-saved{{/if}}"
-      data-favorite="{{_id}}"
-      data-name="{{name}}"
-      aria-pressed="{{#if saved}}true{{else}}false{{/if}}"
-      aria-label="{{#if saved}}Unsave{{else}}Save{{/if}} {{name}}"
-    >
-      <span data-label
-        >{{#if saved}}Unsave{{else}}Save{{/if}}</span
-      >
-    </button>
+    <form method="POST" action="/api/favorites/{{_id}}" data-favorite-form>
+      <button class="favorite-button {{#if saved}}is-saved{{/if}}"
+        type="submit" name="saved" value="{{#if saved}}false{{else}}true{{/if}}" disabled
+        data-favorite="{{_id}}" data-name="{{name}}"
+        aria-pressed="{{#if saved}}true{{else}}false{{/if}}"
+        aria-label="{{#if saved}}Unsave{{else}}Save{{/if}} {{name}}">
+        <span data-label>{{#if saved}}Unsave{{else}}Save{{/if}}</span>
+      </button>
+    </form>
     {{else}}<a
       class="favorite-button"
       href="/login"

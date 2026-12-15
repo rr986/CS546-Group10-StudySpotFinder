@@ -9,18 +9,16 @@
       </p>
     </div>
     <div class="detail-actions">
-      {{#if currentUser}}<button
-        class="button button-outline {{#if saved}}is-saved{{/if}}"
-        type="button"
-        data-favorite="{{place._id}}"
-        data-name="{{place.name}}"
-        aria-pressed="{{#if saved}}true{{else}}false{{/if}}"
-      >
-        
-        <span data-label
-          >{{#if saved}}Saved{{else}}Save spot{{/if}}</span
-        ></button
-      >{{else}}<a class="button button-outline" href="/login"
+      {{#if currentUser}}
+      <form method="POST" action="/api/favorites/{{place._id}}" data-favorite-form>
+        <button class="button button-outline {{#if saved}}is-saved{{/if}}"
+          type="submit" name="saved" value="{{#if saved}}false{{else}}true{{/if}}" disabled
+          data-favorite="{{place._id}}" data-name="{{place.name}}"
+          aria-pressed="{{#if saved}}true{{else}}false{{/if}}">
+          <span data-label>{{#if saved}}Unsave{{else}}Save spot{{/if}}</span>
+        </button>
+      </form>
+      {{else}}<a class="button button-outline" href="/login"
         > Log in to save</a
       >{{/if}} {{#if canEdit}}<a
         class="text-link"

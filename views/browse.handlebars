@@ -104,9 +104,8 @@
     <div class="listing-area">
       {{#unless favoritesOnly}}{{> study-map}}{{/unless}}
       <div class="results-meta">
-        <p>
-          <strong data-result-count>{{total}}</strong> spot{{plural total}}
-          found
+        <p role="status">
+          <strong data-result-count="{{total}}">{{total}} spot{{plural total}} found</strong>
         </p>
         <span>Rated for studying, by students</span>
       </div>
@@ -120,7 +119,7 @@
           found.{{/if}}
         </h3>
         <p>
-          {{#if favoritesOnly}}Save a spot using its heart button, or try
+          {{#if favoritesOnly}}Use the Save button on a spot, or try
           broadening your filters.{{else}}Try a different city, remove a filter,
           or add a place you know.{{/if}}
         </p>
