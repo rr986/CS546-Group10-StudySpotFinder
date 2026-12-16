@@ -19,9 +19,11 @@ window.addEventListener("DOMContentLoaded", () => {
     map = undefined;
     showState("The map could not load. Enter both coordinates below, or try again.", true);
   };
-  const setPin = point => {
-    latitude.value = point.lat.toFixed(6);
-    longitude.value = point.lng.toFixed(6);
+  const setPin = (point, updateFields = true) => {
+    if (updateFields) {
+      latitude.value = point.lat.toFixed(6);
+      longitude.value = point.lng.toFixed(6);
+    }
     if (marker) marker.setLngLat([point.lng, point.lat]);
     else {
       marker = new maplibregl.Marker({ draggable: true }).setLngLat([point.lng, point.lat]).addTo(map);
@@ -29,11 +31,12 @@ window.addEventListener("DOMContentLoaded", () => {
     }
     status.textContent = "Location selected. Move the marker or click another point to change it.";
   };
-  for (const field of [latitude, longitude]) field.addEventListener("change", () => {
-    const lat = Number(latitude.value), lng = Number(longitude.value);
-    if (map && latitude.value && longitude.value && Number.isFinite(lat) && Number.isFinite(lng) &&
-        lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) setPin({ lat, lng });
-  });
+  const updatePin = () => {
+    if (!map || !latitude.value || !longitude.value) return;
+    if (!latitude.validity.valid || !longitude.validity.valid) return;
+    setPin({ lat: latitude.valueAsNumber, lng: longitude.valueAsNumber }, false);
+  };
+  for (const field of [latitude, longitude]) field.addEventListener("change", updatePin);
   const start = () => {
     marker = undefined;
     showState("Loading location picker…", false);
@@ -64,8 +67,8 @@ window.addEventListener("DOMContentLoaded", () => {
         state = "ready";
         clearTimeout(timer);
         overlay.hidden = true;
-        if (existing) setPin({ lat: center[1], lng: center[0] });
-        else status.textContent = "Click the building location to select a point.";
+        status.textContent = "Click the building location to select a point.";
+        updatePin();
       });
       map.on("click", event => setPin(event.lngLat));
     } catch {

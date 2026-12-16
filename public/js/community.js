@@ -61,7 +61,11 @@ if (crowdPanel) {
         report.dataset.crowdCreated = saved.createdAt;
         report.dataset.crowdExpires = saved.expiresAt;
         report.querySelector("[data-crowd-level]").textContent = saved.label;
-        const time = report.querySelector("time");
+        let time = report.querySelector("time");
+        if (!time) {
+          time = document.createElement("time");
+          report.querySelector("[data-crowd-time]").replaceWith(time);
+        }
         time.dateTime = saved.createdAt;
         time.textContent = new Date(saved.createdAt).toLocaleString("en-US", {
           dateStyle: "medium", timeStyle: "short", timeZone: "America/New_York" }) + " Eastern";
