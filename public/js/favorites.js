@@ -1,9 +1,10 @@
-document.querySelectorAll("form[data-favorite-form]").forEach((form) => {
+let favoriteRequestPending = false;
+const bindFavorites = (root = document) => root.querySelectorAll("form[data-favorite-form]").forEach((form) => {
   const button = form.elements.saved;
   button.disabled = false;
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (button.disabled) return;
+    if (button.disabled || favoriteRequestPending) return;
     const card = button.closest("[data-place-card]");
     const feedback = (card || document).querySelector(
       "[data-favorite-feedback]",
@@ -13,6 +14,7 @@ document.querySelectorAll("form[data-favorite-form]").forEach((form) => {
       return;
     }
     feedback.textContent = "";
+    favoriteRequestPending = true;
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
     try {
@@ -54,15 +56,38 @@ document.querySelectorAll("form[data-favorite-form]").forEach((form) => {
         const total = Number(count.dataset.resultCount) - 1;
         count.dataset.resultCount = String(total);
         count.textContent = total === 1 ? "1 spot found" : total + " spots found";
-        if (!favoritesPage.querySelector("[data-place-card]"))
+        if (favoritesPage.querySelector(".pagination")) {
+          const url = new URL(window.location.href);
+          const currentPage = Number(url.searchParams.get("page")) || 1;
+          url.searchParams.set("page", String(Math.min(currentPage, Math.max(1, Math.ceil(total / 12)))));
+          try {
+            const listingResponse = await fetch(url.href, {
+              credentials: "same-origin", signal: AbortSignal.timeout(15000),
+            });
+            if (!listingResponse.ok || listingResponse.redirected)
+              throw new Error("Could not refresh saved spots.");
+            const page = new DOMParser().parseFromString(await listingResponse.text(), "text/html");
+            const listing = page.querySelector('[data-favorites-page="true"] .listing-area');
+            if (!listing) throw new Error("Could not refresh saved spots.");
+            favoritesPage.querySelector(".listing-area").replaceWith(listing);
+            window.history.replaceState(null, "", url.href);
+            bindFavorites(listing);
+          } catch {
+            window.location.assign(url.href);
+          }
+        } else if (!favoritesPage.querySelector("[data-place-card]")) {
           favoritesPage.querySelector("[data-empty-state]").hidden = false;
+        }
       }
     } catch (error) {
       const message = error.name === "TimeoutError" ? "The request timed out." : error.message;
       feedback.textContent = `${message} Could not confirm the saved state. Reload before trying again.`;
     } finally {
+      favoriteRequestPending = false;
       button.disabled = false;
       button.removeAttribute("aria-busy");
     }
   });
 });
+
+bindFavorites();
