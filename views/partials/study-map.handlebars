@@ -6,7 +6,7 @@
   <details><summary>Map locations as a list</summary>
     <ul id="mapped-places">
       {{#each mappedPlaces}}
-      <li data-latitude="{{latitude}}" data-longitude="{{longitude}}">
+      <li data-place-id="{{_id}}" data-latitude="{{latitude}}" data-longitude="{{longitude}}">
         <a href="/places/{{_id}}">{{name}}</a> — {{address}}, {{city}}
         <span class="map-summary">{{#if summary.count}}Quiet {{rating summary.quietness}}/5 · Wi-Fi {{rating summary.wifi}}/5 · Outlets {{rating summary.outlets}}/5 · Seating {{rating summary.seating}}/5 ({{summary.count}} reviews){{else}}Not yet rated{{/if}}</span>
       </li>

@@ -188,6 +188,8 @@ test("Revised proposal community features", async t => {
       assert.match(browse.body, /id="study-map"/);
       assert.match(browse.body, /maplibre-gl@5.6.0/);
       assert.match(browse.body, /Not yet rated/);
+      assert.match(browse.body, new RegExp(`<li data-place-id="${place._id}"`));
+      assert.match(browse.body, new RegExp(`data-show-on-map="${place._id}"`));
       assert.match(browse.response.headers.get("content-security-policy"), /tiles.openfreemap.org/);
       const form = await ownerClient.get("/places/new");
       assert.match(form.body, /id="location-picker"/);
