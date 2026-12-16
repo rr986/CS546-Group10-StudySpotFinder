@@ -103,3 +103,39 @@ test("failed favorite responses restore controls and do not claim the database i
     assert.match(feedback.textContent, outcome === "invalid" ? /Invalid favorite/ : /Could not confirm/);
   }
 });
+
+
+test("unsaving a paginated favorite refreshes cards and clamps the last page", async () => {
+  const source = readFileSync(new URL("../public/js/favorites.js", import.meta.url), "utf8");
+  for (const [pageNumber, totalBefore, expectedPage] of [[1, 13, "1"], [2, 13, "1"], [2, 25, "2"]]) {
+    let submit, requested, replaced = false, rebound = false, historyUrl;
+    const feedback = { textContent: "" };
+    const count = { dataset: { resultCount: String(totalBefore) }, textContent: "" };
+    const card = { querySelector: () => feedback, remove() {} };
+    const button = { disabled: false, value: "false", dataset: { favorite: "a".repeat(24), name: "Spot" },
+      closest: () => card, setAttribute() {}, removeAttribute() {},
+      classList: { toggle() {} }, querySelector: () => ({ textContent: "" }) };
+    const form = { elements: { saved: button }, action: "/api/favorites/" + button.dataset.favorite,
+      addEventListener: (_, handler) => { submit = handler; } };
+    const listing = { querySelectorAll: () => { rebound = true; return []; } };
+    const favoritesPage = { querySelector: selector => selector === "[data-result-count]" ? count
+      : selector === ".pagination" ? {} : { replaceWith: node => { assert.equal(node, listing); replaced = true; } } };
+    runInNewContext(source, { AbortSignal, URL,
+      window: { location: { href: `https://example.test/favorites?search=Library&page=${pageNumber}`,
+        assign: () => assert.fail("Successful refresh should not navigate") },
+        history: { replaceState: (_, __, url) => { historyUrl = url; } } },
+      DOMParser: class { parseFromString() { return { querySelector: () => listing }; } },
+      document: { querySelectorAll: () => [form], querySelector: selector =>
+        selector.includes("csrf-token") ? { content: "token" } : favoritesPage },
+      fetch: async (url, options) => options.method === "POST"
+        ? { ok: true, json: async () => ({ saved: false }) }
+        : (requested = url, { ok: true, redirected: false, text: async () => "refreshed listing" }),
+    });
+    await submit({ preventDefault() {} });
+    assert.equal(new URL(requested).searchParams.get("page"), expectedPage);
+    assert.equal(new URL(requested).searchParams.get("search"), "Library");
+    assert.equal(historyUrl, requested);
+    assert.ok(replaced && rebound);
+    assert.equal(button.disabled, false);
+  }
+});
