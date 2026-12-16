@@ -3,6 +3,7 @@ import { createCrowdReport } from "../data/crowdReports.js";
 import { createListingFlag, resolveListingFlag } from "../data/listingFlags.js";
 import { authMiddleware } from "../middleware.js";
 import { renderDetail } from "./placeRoutes.js";
+import { crowdLabels, CROWD_REPORT_MINUTES } from "../helpers.js";
 const router = express.Router();
 for (const [action, method, field, success] of [
   ["crowd-reports", createCrowdReport, "level", "crowd-reported"],
@@ -27,6 +28,16 @@ for (const [action, method, field, success] of [
     }
   });
 }
+router.post("/api/places/:id/crowd-reports", authMiddleware, async (req, res, next) => {
+  try {
+    const record = await createCrowdReport(req.params.id, req.session.user._id, req.body?.level);
+    res.status(201).json({ report: { level: record.level, label: crowdLabels[record.level],
+      createdAt: record.createdAt,
+      expiresAt: new Date(record.createdAt.getTime() + CROWD_REPORT_MINUTES * 60000) } });
+  } catch (error) {
+    next(error);
+  }
+});
 router.post("/flags/:id/resolve", authMiddleware, async (req, res, next) => {
   try {
     const result = await resolveListingFlag(req.params.id, req.session.user._id);

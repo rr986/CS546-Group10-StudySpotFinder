@@ -146,6 +146,7 @@ export const safeFormValues = (input, fields) =>
   );
 
 export const crowdLevels = ["plenty", "some", "busy"];
+export const crowdLabels = { plenty: "Plenty of seating", some: "Some seating", busy: "Busy" };
 export const CROWD_REPORT_MINUTES = 90;
 
 const easternFormatter = new Intl.DateTimeFormat("en-CA", {

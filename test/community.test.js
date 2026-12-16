@@ -299,6 +299,30 @@ test("Revised proposal community features", async t => {
       assert.equal(result.status, 303);
       assert.equal((await crowds.getCurrentCrowdReport(place._id)).userId, member._id);
       assert.match((await guest.get(`/places/${place._id}`)).body, /Plenty of seating/);
+      // The page's script sends JSON and updates the section in place.
+      const jsonPost = (path, data, client = memberClient) => client.get(path, { method: "POST", body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": client.token } });
+      const ajax = await jsonPost(`/api/places/${place._id}/crowd-reports`, { level: " BUSY ", userId: owner._id });
+      assert.equal(ajax.status, 201);
+      const { report: sentReport } = JSON.parse(ajax.body);
+      assert.equal(sentReport.level, "busy");
+      assert.equal(sentReport.label, "Busy");
+      assert.equal(new Date(sentReport.expiresAt) - new Date(sentReport.createdAt), 90 * 60000);
+      assert.equal((await crowds.getCurrentCrowdReport(place._id)).userId, member._id);
+      const badAjax = await jsonPost(`/api/places/${place._id}/crowd-reports`, { level: "packed" });
+      assert.equal(badAjax.status, 400);
+      assert.match(JSON.parse(badAjax.body).error, /valid crowd level/);
+      const missingAjax = await jsonPost(`/api/places/${missing}/crowd-reports`, { level: "some" });
+      assert.equal(missingAjax.status, 404);
+      assert.match(JSON.parse(missingAjax.body).error, /could not be found/);
+      const guestAjax = await jsonPost(`/api/places/${place._id}/crowd-reports`, { level: "some" }, guest);
+      assert.equal(guestAjax.status, 401);
+      assert.ok(JSON.parse(guestAjax.body).error);
+      const forged = await memberClient.get(`/api/places/${place._id}/crowd-reports`, { method: "POST",
+        body: JSON.stringify({ level: "some" }), headers: { "Content-Type": "application/json", "X-CSRF-Token": "0".repeat(64) } });
+      assert.equal(forged.status, 403);
+      assert.match(JSON.parse(forged.body).error, /form expired/);
+      assert.equal((await crowds.getCurrentCrowdReport(place._id)).level, "busy");
       const sent = await memberClient.post(`/places/${place._id}/flags`, { note: "<script>alert(1)</script> incorrect hours" });
       assert.equal(sent.status, 303);
       const privatePage = await ownerClient.get(`/places/${place._id}`);
