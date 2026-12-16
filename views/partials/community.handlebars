@@ -3,18 +3,24 @@
   {{#if notice}}<p class="notice" role="status">{{notice}}</p>{{/if}}
   {{#if communityError}}<p class="error-banner" role="alert">{{communityError}}</p>{{/if}}
   <div class="community-grid">
-    <section class="form-panel">
+    <section class="form-panel" data-crowd-panel>
       <h3>Recent crowd report</h3>
       {{#if crowdReport}}
-      <p data-crowd-expires="{{iso crowdReport.expiresAt}}" data-crowd-created="{{iso crowdReport.createdAt}}">
-        <strong>{{label crowdReport.level}}</strong> · <span data-crowd-age>{{crowdReport.ageMinutes}}</span> minutes ago
+      <p data-crowd-current data-crowd-expires="{{iso crowdReport.expiresAt}}" data-crowd-created="{{iso crowdReport.createdAt}}">
+        <strong class="crowd-level" data-crowd-level>{{label crowdReport.level}}</strong> · <span data-crowd-age>{{crowdReport.ageMinutes}}</span> minutes ago
         (<time datetime="{{iso crowdReport.createdAt}}">{{dateTime crowdReport.createdAt}} Eastern</time>)
       </p>
-      <p id="crowd-stale" hidden>No recent reports</p>
-      {{else}}<p>No recent reports</p>{{/if}}
+      <p id="crowd-stale" data-crowd-stale hidden>No recent reports</p>
+      {{else}}
+      <p data-crowd-current hidden>
+        <strong class="crowd-level" data-crowd-level></strong> · <span data-crowd-age>0</span> minutes ago
+        (<time></time>)
+      </p>
+      <p id="crowd-stale" data-crowd-stale>No recent reports</p>
+      {{/if}}
       <p class="context-note">Reports are current for 90 minutes. These are observations, not exact seat counts or reservations. Reload for newer reports.</p>
       {{#if currentUser}}
-      <form method="POST" action="/places/{{place._id}}/crowd-reports">
+      <form method="POST" action="/places/{{place._id}}/crowd-reports" data-crowd-form="{{place._id}}">
         <input type="hidden" name="_csrf" value="{{csrfToken}}" />
         <label for="crowd-level">What is it like right now?</label>
         <select id="crowd-level" name="level" required>
@@ -24,6 +30,7 @@
           <option value="busy">Busy</option>
         </select>
         <button class="button" type="submit">Report crowd level</button>
+        <p class="crowd-feedback" data-crowd-feedback role="status" aria-live="polite"></p>
       </form>
       {{else}}<a href="/login">Log in to report current conditions</a>{{/if}}
     </section>

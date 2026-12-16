@@ -23,6 +23,8 @@
     <div class="card-location"> {{city}}</div>
     <h3><a href="/places/{{_id}}">{{name}}</a></h3>
     <p class="card-description">{{description}}</p>
+    {{#if @root.hasMap}}<button type="button" class="text-button show-on-map" data-show-on-map="{{_id}}"
+      aria-controls="study-map" hidden>Show on map</button>{{/if}}
     {{#if summary.count}}
     <dl class="card-ratings">
       <div>

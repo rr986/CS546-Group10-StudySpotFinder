@@ -88,7 +88,13 @@
     <fieldset>
       <legend>Choose the location</legend>
       <p class="field-hint">Click the map to place a pin at the building. You can move the pin or enter coordinates below if the map cannot load.</p>
-      <div id="location-picker" role="region" aria-label="Select a study spot location"></div>
+      <div class="map-frame">
+        <div id="location-picker" role="region" aria-label="Select a study spot location"></div>
+        <div class="map-overlay" data-map-overlay hidden>
+          <p data-map-message aria-hidden="true"></p>
+          <button type="button" class="button" data-map-retry hidden>Retry</button>
+        </div>
+      </div>
       <p id="picker-status" role="status">Loading location picker…</p>
       <div class="form-two-column">
         <div><label for="latitude">Latitude</label><input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" value="{{values.latitude}}" required /></div>

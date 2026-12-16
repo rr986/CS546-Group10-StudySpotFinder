@@ -1,12 +1,18 @@
 <section class="map-panel" aria-label="Study spot map">
   <h2>Find your spot on the map</h2>
   <p>Markers show the places listed below. Select a marker for its ratings and details.</p>
-  <div id="study-map" role="region" aria-label="Interactive map of study spots"></div>
+  <div class="map-frame">
+    <div id="study-map" role="region" aria-label="Interactive map of study spots"></div>
+    <div class="map-overlay" data-map-overlay hidden>
+      <p data-map-message aria-hidden="true"></p>
+      <button type="button" class="button" data-map-retry hidden>Retry</button>
+    </div>
+  </div>
   <p id="map-status" role="status">Loading map… The directory remains available below.</p>
   <details><summary>Map locations as a list</summary>
     <ul id="mapped-places">
       {{#each mappedPlaces}}
-      <li data-latitude="{{latitude}}" data-longitude="{{longitude}}">
+      <li data-place-id="{{_id}}" data-latitude="{{latitude}}" data-longitude="{{longitude}}">
         <a href="/places/{{_id}}">{{name}}</a> — {{address}}, {{city}}
         <span class="map-summary">{{#if summary.count}}Quiet {{rating summary.quietness}}/5 · Wi-Fi {{rating summary.wifi}}/5 · Outlets {{rating summary.outlets}}/5 · Seating {{rating summary.seating}}/5 ({{summary.count}} reviews){{else}}Not yet rated{{/if}}</span>
       </li>

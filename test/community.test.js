@@ -188,10 +188,15 @@ test("Revised proposal community features", async t => {
       assert.match(browse.body, /id="study-map"/);
       assert.match(browse.body, /maplibre-gl@5.6.0/);
       assert.match(browse.body, /Not yet rated/);
+      assert.match(browse.body, new RegExp(`<li data-place-id="${place._id}"`));
+      assert.match(browse.body, new RegExp(`data-show-on-map="${place._id}"`));
+      assert.match(browse.body, /data-map-overlay hidden/);
+      assert.match(browse.body, /data-map-retry hidden/);
       assert.match(browse.response.headers.get("content-security-policy"), /tiles.openfreemap.org/);
       const form = await ownerClient.get("/places/new");
       assert.match(form.body, /id="location-picker"/);
       assert.match(form.body, /location-picker.js/);
+      assert.match(form.body, /data-map-overlay hidden/);
       const duplicate = await ownerClient.post("/places", { ...input, name: "Williams Study Librar", address: "Alternate library address" });
       assert.equal(duplicate.status, 409);
       assert.match(duplicate.body, new RegExp(`/places/${place._id}`));
@@ -299,6 +304,30 @@ test("Revised proposal community features", async t => {
       assert.equal(result.status, 303);
       assert.equal((await crowds.getCurrentCrowdReport(place._id)).userId, member._id);
       assert.match((await guest.get(`/places/${place._id}`)).body, /Plenty of seating/);
+      // The page's script sends JSON and updates the section in place.
+      const jsonPost = (path, data, client = memberClient) => client.get(path, { method: "POST", body: JSON.stringify(data),
+        headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": client.token } });
+      const ajax = await jsonPost(`/api/places/${place._id}/crowd-reports`, { level: " BUSY ", userId: owner._id });
+      assert.equal(ajax.status, 201);
+      const { report: sentReport } = JSON.parse(ajax.body);
+      assert.equal(sentReport.level, "busy");
+      assert.equal(sentReport.label, "Busy");
+      assert.equal(new Date(sentReport.expiresAt) - new Date(sentReport.createdAt), 90 * 60000);
+      assert.equal((await crowds.getCurrentCrowdReport(place._id)).userId, member._id);
+      const badAjax = await jsonPost(`/api/places/${place._id}/crowd-reports`, { level: "packed" });
+      assert.equal(badAjax.status, 400);
+      assert.match(JSON.parse(badAjax.body).error, /valid crowd level/);
+      const missingAjax = await jsonPost(`/api/places/${missing}/crowd-reports`, { level: "some" });
+      assert.equal(missingAjax.status, 404);
+      assert.match(JSON.parse(missingAjax.body).error, /could not be found/);
+      const guestAjax = await jsonPost(`/api/places/${place._id}/crowd-reports`, { level: "some" }, guest);
+      assert.equal(guestAjax.status, 401);
+      assert.ok(JSON.parse(guestAjax.body).error);
+      const forged = await memberClient.get(`/api/places/${place._id}/crowd-reports`, { method: "POST",
+        body: JSON.stringify({ level: "some" }), headers: { "Content-Type": "application/json", "X-CSRF-Token": "0".repeat(64) } });
+      assert.equal(forged.status, 403);
+      assert.match(JSON.parse(forged.body).error, /form expired/);
+      assert.equal((await crowds.getCurrentCrowdReport(place._id)).level, "busy");
       const sent = await memberClient.post(`/places/${place._id}/flags`, { note: "<script>alert(1)</script> incorrect hours" });
       assert.equal(sent.status, 303);
       const privatePage = await ownerClient.get(`/places/${place._id}`);
