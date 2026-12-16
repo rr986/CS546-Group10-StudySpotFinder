@@ -7,13 +7,13 @@
       <h3>Recent crowd report</h3>
       {{#if crowdReport}}
       <p data-crowd-current data-crowd-expires="{{iso crowdReport.expiresAt}}" data-crowd-created="{{iso crowdReport.createdAt}}">
-        <strong data-crowd-level>{{label crowdReport.level}}</strong> · <span data-crowd-age>{{crowdReport.ageMinutes}}</span> minutes ago
+        <strong class="crowd-level" data-crowd-level>{{label crowdReport.level}}</strong> · <span data-crowd-age>{{crowdReport.ageMinutes}}</span> minutes ago
         (<time datetime="{{iso crowdReport.createdAt}}">{{dateTime crowdReport.createdAt}} Eastern</time>)
       </p>
       <p id="crowd-stale" data-crowd-stale hidden>No recent reports</p>
       {{else}}
       <p data-crowd-current hidden>
-        <strong data-crowd-level></strong> · <span data-crowd-age>0</span> minutes ago
+        <strong class="crowd-level" data-crowd-level></strong> · <span data-crowd-age>0</span> minutes ago
         (<time></time>)
       </p>
       <p id="crowd-stale" data-crowd-stale>No recent reports</p>
