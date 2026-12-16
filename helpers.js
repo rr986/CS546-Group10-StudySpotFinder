@@ -127,6 +127,10 @@ export const validateFilters = (input, favoritesOnly = false) => {
     input.page === undefined ? 1 : checkNumber(input.page, "Page", 1, 100000);
   return filters;
 };
+export const foldText = (value) =>
+  String(value).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+export const searchWords = (value) =>
+  foldText(value).split(/\s+/).filter(Boolean);
 export const escapeRegex = (value) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export const serialize = (record) => {

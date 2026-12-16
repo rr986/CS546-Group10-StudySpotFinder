@@ -3,7 +3,8 @@ import {
   checkId,
   validatePlace,
   validateFilters,
-  escapeRegex,
+  searchWords,
+  foldText,
   serialize,
   AppError,
   dimensions,
@@ -158,10 +159,7 @@ export const listPlaces = async (input = {}, favoriteUserId) => {
   const filters = validateFilters(input, Boolean(favoriteUserId));
   const saveOrder = new Map();
   const match = {};
-  if (filters.search)
-    match.$or = ["name", "city"].map((key) => ({
-      [key]: { $regex: escapeRegex(filters.search), $options: "i" },
-    }));
+  const words = searchWords(filters.search);
   if (filters.category) match.category = filters.category;
   if (favoriteUserId) {
     const saved = await (await favorites())
@@ -172,6 +170,11 @@ export const listPlaces = async (input = {}, favoriteUserId) => {
     match._id = { $in: saved.map((record) => record.placeId) };
   }
   let results = await (await places()).find(match).toArray();
+  if (words.length)
+    results = results.filter((place) => {
+      const text = foldText(`${place.name} ${place.city}`);
+      return words.every((word) => text.includes(word));
+    });
   const placeReviews = await (await reviews())
     .find({ placeId: { $in: results.map((place) => place._id) } })
     .toArray();

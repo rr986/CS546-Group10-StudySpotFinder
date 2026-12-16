@@ -9,7 +9,7 @@ export const listReviews = async (placeId) => {
     await reviews()
   )
     .find({ placeId: checkId(placeId) })
-    .sort({ createdAt: -1, _id: -1 })
+    .sort({ updatedAt: -1, _id: -1 })
     .toArray();
   const authors = await (await users())
     .find(

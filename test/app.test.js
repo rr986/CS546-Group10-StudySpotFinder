@@ -355,6 +355,41 @@ test("Study Spot Finder integration and validation", { timeout: 120000 }, async 
       },
     );
     await t.test(
+      "search matches every word in the name or city and ignores accents",
+      async () => {
+        const names = async (search) =>
+          (await places.listPlaces({ search })).places.map((item) => item.name);
+        assert.deepEqual(await names("z test"), ["Z Quiet Spot"]);
+        assert.deepEqual(await names("  CITY   z  "), ["Z Quiet Spot"]);
+        assert.deepEqual(await names("quiet nowhere"), []);
+        await places.createPlace(alice._id, {
+          ...valid,
+          name: "Café Lumière",
+          category: "cafe",
+          latitude: 42.7,
+        });
+        assert.deepEqual(await names("cafe lumiere"), ["Café Lumière"]);
+        assert.deepEqual(await names("CAFÉ test"), ["Café Lumière"]);
+        assert.deepEqual(await names("lumière"), ["Café Lumière"]);
+      },
+    );
+    await t.test(
+      "reviews list the most recently edited review first",
+      async () => {
+        const other = (await places.listPlaces({ search: "Z Quiet Spot" })).places[0];
+        const own = (await reviews.listReviews(other._id))[0];
+        const bobReview = await reviews.createReview(other._id, bob._id, {
+          ...reviewInput,
+          comment: "Bob's newer review of this spot.",
+        });
+        assert.equal((await reviews.listReviews(other._id))[0]._id, bobReview._id);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        await reviews.updateReview(own._id, alice._id, { ...reviewInput, wifi: "5" });
+        assert.equal((await reviews.listReviews(other._id))[0]._id, own._id);
+        await reviews.deleteReview(bobReview._id, bob._id);
+      },
+    );
+    await t.test(
       "favorites are unique, idempotent, persistent, and private to the active user",
       async () => {
         await Promise.all([
