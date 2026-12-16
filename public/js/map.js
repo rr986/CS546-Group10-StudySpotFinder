@@ -3,12 +3,29 @@ window.addEventListener("DOMContentLoaded", () => {
   if (!container) return;
   const status = document.getElementById("map-status");
   const items = [...document.querySelectorAll("#mapped-places li[data-latitude]")];
-  if (!window.maplibregl) {
-    status.textContent = "The map could not load. Use the place links and directory below.";
-    return;
-  }
+  const overlay = document.querySelector("[data-map-overlay]");
+  const message = overlay.querySelector("[data-map-message]");
+  const retry = overlay.querySelector("[data-map-retry]");
+  const showState = (text, failed) => {
+    overlay.hidden = false;
+    overlay.classList.toggle("is-error", failed);
+    message.textContent = text;
+    status.textContent = text;
+    retry.hidden = !failed;
+  };
+  let map;
+  const fail = () => {
+    try { map?.remove(); } catch { map = undefined; }
+    for (const button of document.querySelectorAll("[data-show-on-map]")) button.hidden = true;
+    showState("The map could not load. Use the list of places below, or try again.", true);
+    const list = document.getElementById("mapped-places").closest("details");
+    if (list) list.open = true;
+  };
+  retry.addEventListener("click", () => window.location.reload());
+  showState("Loading map…", false);
+  if (!window.maplibregl) return fail();
   try {
-    const map = new maplibregl.Map({ container, style: "https://tiles.openfreemap.org/styles/liberty",
+    map = new maplibregl.Map({ container, style: "https://tiles.openfreemap.org/styles/liberty",
       center: [-74.0258, 40.7445], zoom: 15 });
     map.addControl(new maplibregl.NavigationControl());
     const bounds = new maplibregl.LngLatBounds();
@@ -34,7 +51,6 @@ window.addEventListener("DOMContentLoaded", () => {
       count++;
     }
     if (count) map.fitBounds(bounds, { padding: 45, maxZoom: 17 });
-    status.textContent = `${count} mapped place${count === 1 ? "" : "s"}. Select a marker for details.`;
     let highlighted, selectedId;
     const highlight = (id) => {
       if (highlighted) highlighted.getElement().classList.remove("is-highlighted");
@@ -63,7 +79,6 @@ window.addEventListener("DOMContentLoaded", () => {
       card.addEventListener("focusout", () => highlight(selectedId));
       const button = card.querySelector("[data-show-on-map]");
       if (!button) continue;
-      button.hidden = false;
       button.addEventListener("click", () => {
         select(id);
         if (!marker.getPopup().isOpen()) marker.togglePopup();
@@ -71,8 +86,28 @@ window.addEventListener("DOMContentLoaded", () => {
         container.scrollIntoView({ behavior: "smooth", block: "center" });
       });
     }
-    map.on("error", () => { status.textContent = "Map tiles could not load. Use the place links and directory below."; });
+    let state = "loading";
+    const timer = setTimeout(() => {
+      if (state === "loading") { state = "failed"; fail(); }
+    }, 10000);
+    map.on("error", (event) => {
+      if (state === "loading" && !event.sourceId) {
+        state = "failed";
+        clearTimeout(timer);
+        fail();
+      } else if (state === "ready")
+        status.textContent = "Some map tiles could not load. The list of places below is still available.";
+    });
+    map.on("load", () => {
+      if (state !== "loading") return;
+      state = "ready";
+      clearTimeout(timer);
+      overlay.hidden = true;
+      for (const button of document.querySelectorAll("[data-show-on-map]"))
+        button.hidden = !markers.has(button.dataset.showOnMap);
+      status.textContent = `${count} mapped place${count === 1 ? "" : "s"}. Select a marker for details.`;
+    });
   } catch {
-    status.textContent = "The map could not start. Use the place links and directory below.";
+    fail();
   }
 });

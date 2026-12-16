@@ -151,3 +151,7 @@ button[aria-busy="true"] { cursor: progress; opacity: .7; }
 .maplibregl-marker.is-highlighted { z-index: 2; }
 .maplibregl-marker.is-highlighted svg { transform: scale(1.35); transform-origin: bottom center; filter: hue-rotate(160deg) drop-shadow(0 0 3px #222); }
 .place-card.is-map-selected { outline: 2px solid #0645ad; outline-offset: 2px; }
+.map-frame { position: relative; }
+.map-overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: #fafafa; text-align: center; }
+.map-overlay p { margin: 0; }
+.map-overlay.is-error { color: #a10d0d; }

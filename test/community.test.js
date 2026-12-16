@@ -190,10 +190,13 @@ test("Revised proposal community features", async t => {
       assert.match(browse.body, /Not yet rated/);
       assert.match(browse.body, new RegExp(`<li data-place-id="${place._id}"`));
       assert.match(browse.body, new RegExp(`data-show-on-map="${place._id}"`));
+      assert.match(browse.body, /data-map-overlay hidden/);
+      assert.match(browse.body, /data-map-retry hidden/);
       assert.match(browse.response.headers.get("content-security-policy"), /tiles.openfreemap.org/);
       const form = await ownerClient.get("/places/new");
       assert.match(form.body, /id="location-picker"/);
       assert.match(form.body, /location-picker.js/);
+      assert.match(form.body, /data-map-overlay hidden/);
       const duplicate = await ownerClient.post("/places", { ...input, name: "Williams Study Librar", address: "Alternate library address" });
       assert.equal(duplicate.status, 409);
       assert.match(duplicate.body, new RegExp(`/places/${place._id}`));
